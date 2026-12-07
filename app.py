@@ -1932,7 +1932,7 @@ def colophon():
     return render_template("colophon.html", stats=stats)
 
 
-TOOLBOX_INSTALLERS = {'uu': {'bytes': 98370856, 'icon': 'static/toolbox/uu.png', 'slug': 'uu', 'filename': 'uuyc_4.48.2.exe', 'sha256': '951a8d695c7d1b90fbfe151e9e4f78c8088bed1df77401b2a1c308788bfe4ea1', 'title': 'UU远程', 'size_label': '93.8 MB'}, 'sunlogin': {'bytes': 98196416, 'icon': 'static/toolbox/sunlogin.png', 'slug': 'sunlogin', 'filename': 'AweSun_16.8.0.33445_x64.exe', 'sha256': 'd1003f291088e024932e4d4de19e4dcf2da282dd8fc1c0153402e562583d0cb7', 'title': '向日葵远程', 'size_label': '93.6 MB'}, 'todesk': {'bytes': 3293184, 'icon': 'static/toolbox/todesk.png', 'slug': 'todesk', 'filename': 'ToDesk_Installer_1004.exe', 'sha256': 'dd11d9ccbe95a4b72c0f15d3ad21a9beeecfb507c5673b11fbbfa704680bbd68', 'title': 'ToDesk远程', 'size_label': '3.1 MB'}}
+TOOLBOX_INSTALLERS = {'uu': {'bytes': 99513272, 'icon': 'static/toolbox/uu.png', 'slug': 'uu', 'filename': 'uuyc_4.50.0.exe', 'sha256': '6a4cefc0d9b9e33acdb1017e31c705703616a42bc01f3684f8757a819fc23d5d', 'title': 'UU远程', 'size_label': '94.9 MB'}, 'sunlogin': {'bytes': 101069760, 'icon': 'static/toolbox/sunlogin.png', 'slug': 'sunlogin', 'filename': 'AweSun_16.8.0.34767_x64.exe', 'sha256': '30f049cd70f8fd34f0f3a7a288bbfc7ac56ebebc1e0d9f5c8211f4ae3e376ea1', 'title': '向日葵远程', 'size_label': '96.4 MB'}, 'todesk': {'bytes': 4223232, 'icon': 'static/toolbox/todesk.png', 'slug': 'todesk', 'filename': 'ToDesk_Installer_1003.exe', 'sha256': 'dec1369ac52a56780f5cab0ff500ec32efaa7eb25ad693bdf74b1fcb619068ee', 'title': 'ToDesk远程', 'size_label': '4.0 MB'}}
 
 
 @app.get("/toolbox")
