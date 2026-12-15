@@ -445,3 +445,180 @@ html.dark .orange-project-card{background:rgba(26,36,52,.94);border-color:rgba(1
   .study-note-pages { gap: 14px; margin-top: 16px; }
   .page-container:has(.study-note-reader) .orange-social-shortcuts { display: none; }
 }
+
+/* Article detail and its editor preview. Projects and feed excerpts share
+   some of the theme's Markdown classes, so keep these rules post-specific. */
+.orange-post {
+  --post-gutter: clamp(24px, 4vw, 56px);
+  --post-ink: #25323b;
+  --post-body: #394751;
+  --post-accent: #b5521e;
+  --post-h2: 1.6rem;
+  max-width: 900px;
+  margin-inline: auto;
+}
+.dark .orange-post {
+  --post-ink: #f1f2f4;
+  --post-body: #d5dbe0;
+  --post-accent: #ffad76;
+}
+.orange-post .article-content-container { min-width: 0; }
+.orange-post:not(.show-toc) .toc-content-container { display: none; }
+.orange-post .orange-plain-title {
+  font-size: clamp(1.65rem, 2.45vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -.02em;
+  color: var(--post-ink);
+  padding: 36px var(--post-gutter) 0;
+  text-wrap: balance;
+}
+.orange-post .article-title-cover {
+  overflow-wrap: anywhere;
+  font-size: clamp(1.35rem, 2.45vw, 2.1rem);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.orange-post .article-content-container .article-header {
+  margin-top: 20px;
+  gap: 12px;
+  padding-inline: var(--post-gutter);
+  transform: none;
+}
+.orange-post .article-header .avatar { height: 40px; width: 40px; }
+.orange-post .article-header .name { font-size: 1rem; }
+.orange-post .article-header .article-meta-info { display:flex; flex-wrap:wrap; row-gap:4px; }
+.orange-post .article-header .info { min-width: 0; overflow-wrap: anywhere; }
+.orange-post .article-content-container .article-content {
+  margin-top: 28px;
+  padding: 0 var(--post-gutter) 22px;
+  color: var(--post-body);
+  font-size: 1.0625rem;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.orange-post .article-content p:not(.not-markdown) {
+  color: inherit;
+  line-height: inherit;
+  margin-block: 0 1.08em;
+}
+.orange-post .article-content > p { text-wrap: pretty; }
+.orange-post .article-content > p.post-prose { text-indent: 2em; }
+.orange-post .article-content :is(h1,h2,h3,h4,h5,h6) {
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--post-ink);
+  letter-spacing: 0;
+  border: 0;
+  padding: 0;
+  margin: 2.8rem 0 1rem;
+  scroll-margin-top: 88px;
+  text-wrap: pretty;
+}
+.orange-post .article-content h1 { font-size: calc(var(--post-h2) + .2rem); }
+.orange-post .article-content h2 { font-size: var(--post-h2); }
+.orange-post .article-content h2:has(> .post-section-number) { white-space: normal; }
+.orange-post .post-section-number {
+  font-family: 'Geist Variable', 'Segoe UI', sans-serif;
+  font-size: 1.28em;
+  font-weight: 650;
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+  vertical-align: -.085em;
+  margin-right: .28em;
+  color: var(--post-accent);
+}
+.orange-post .article-content h3 { font-size: 1.33rem; margin-top: 2rem; }
+.orange-post .article-content :is(h4,h5,h6) { font-size: 1.13rem; margin-block: 1.6rem .7rem; }
+.orange-post .article-content strong { color: var(--post-ink); font-weight: 700; }
+.orange-post .article-content :is(ol,ul) > li {
+  color: inherit;
+  line-height: 1.8;
+  margin-left: 1.5em;
+  margin-block: .32em;
+}
+.orange-post .article-content :is(li,dd) > p { margin-bottom: .4em; }
+.orange-post .article-content blockquote:not(.not-markdown) {
+  padding: .9em 1.15em;
+  border-left: 3px solid var(--post-accent);
+  background: color-mix(in srgb, var(--post-accent) 6%, var(--background-color));
+  border-radius: 0 8px 8px 0;
+}
+.orange-post .article-content blockquote:not(.not-markdown) :is(p,ol,ul) { padding: 0; }
+.orange-post .article-content blockquote > :last-child { margin-bottom: 0; }
+.orange-post .article-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 16px;
+  border-radius: 10px;
+  white-space: pre;
+}
+.orange-post .article-content pre code { white-space: inherit; overflow-wrap: normal; }
+.orange-post .article-content :not(pre) > code { overflow-wrap: anywhere; white-space: pre-wrap; }
+.orange-post .article-content table:not(.not-markdown) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  font-size: .94em;
+  line-height: 1.65;
+  border-radius: 8px;
+}
+.orange-post .article-content table :is(th,td) { min-width: 6em; }
+.orange-post .article-content img { height: auto; margin-inline: auto; }
+.orange-post :is(.post-copyright-info,.article-nav) { padding-inline: var(--post-gutter); overflow-wrap:anywhere; }
+.orange-post .article-next { min-width: 0; }
+@media (min-width: 1024px) {
+  .orange-post.show-toc {
+    max-width: 1164px;
+    align-items: flex-start;
+    overflow: visible;
+  }
+  .orange-post.show-toc .toc-content-container {
+    flex: 0 0 240px;
+    width: 240px;
+    padding: 22px 20px;
+    top: 84px;
+    max-height: calc(100vh - 120px);
+    background: var(--background-color);
+    border-radius: 16px;
+  }
+  .orange-post .post-toc-wrap .post-toc .toc-title {
+    font-size: 1rem;
+    font-weight: 650;
+    margin-bottom: 14px;
+  }
+  .orange-post .post-toc .page-title { display: none; }
+  .orange-post .post-toc .orange-toc-tree a {
+    border-left: 2px solid var(--border-color);
+    padding: 7px 0 7px 14px;
+    color: var(--post-body);
+  }
+  .orange-post .post-toc .orange-toc-tree a.orange-toc-toggle { padding-right: 22px; }
+  .orange-post .post-toc .orange-toc-tree a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .orange-post .post-toc .orange-toc-tree a.active {
+    border-color: var(--post-accent);
+    color: var(--post-accent);
+    font-weight: 600;
+  }
+}
+@media (max-width: 768px) {
+  .orange-post { --post-gutter: clamp(17px, 5vw, 32px); --post-h2: 1.35rem; }
+  .orange-post .article-content-container { padding: 0; }
+  .orange-post .orange-plain-title { padding-top: 24px; font-size: 1.52rem; }
+  .orange-post .article-content-container .article-header { margin-top: 16px; }
+  .orange-post .article-content-container .article-content { font-size: 1.045rem; line-height: 1.85; margin-top: 24px; }
+  .orange-post .article-content h3 { font-size: 1.2rem; }
+  .orange-post .article-content :is(h1,h2) { margin-top: 2.25rem; }
+}
+/* Offset the theme's smaller root font while retaining the font tools. */
+@media (max-width: 640px) {
+  .orange-post .article-content-container .article-content { font-size: 1.11rem; }
+}
+@media (max-width: 1023px) {
+  .page-container:has(.orange-post) .right-side-tools-container { right: 4px; }
+  .page-container:has(.orange-post) .right-side-tools-container:not(:has(.orange-show)) .orange-social-shortcuts { display: none; }
+  .page-container:has(.orange-post) .right-side-tools-container:not(:has(.orange-show)) .toggle-tools-list {
+    width: 32px;
+    height: 34px;
+  }
+}

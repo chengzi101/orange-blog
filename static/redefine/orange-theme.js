@@ -57,6 +57,68 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();drawer?.classList.remove('orange-open');lightbox?.classList.remove('orange-open')}if(e.key==='Tab'&&overlay?.classList.contains('active')){const items=[input,$('.popup-btn-close')];if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items[1].focus()}else if(!e.shiftKey&&document.activeElement===items[1]){e.preventDefault();items[0].focus()}}});
   const percent=$('.tool-scroll-to-top .percent');window.addEventListener('scroll',()=>{if(percent){const max=document.documentElement.scrollHeight-innerHeight;percent.textContent=max>0?Math.round(scrollY/max*100)+'%':''}},{passive:true});
 
+  // Older Markdown posts sometimes put "1.标题" and indented prose in a
+  // single paragraph. Only decorate a complete, unambiguous series of these.
+  function initPostOutline() {
+    const page = $('.orange-post');
+    const article = page?.querySelector('.article-content');
+    const toc = page?.querySelector('.post-toc .toc');
+    if (!article || !toc) return;
+    if (article.dataset.contentFormat === 'markdown' &&
+        !article.querySelector('h1,h2,h3,h4,h5,h6') && !toc.querySelector('a')) {
+      const rows = [...article.querySelectorAll(':scope > p')];
+      const sections = [];
+      for (const row of rows) {
+        const text = row.firstChild;
+        if (text?.nodeType !== Node.TEXT_NODE) continue;
+        const match = /^(([1-9]\d?)[.、．])([\p{Script=Han}][\p{Script=Han}a-zA-Z0-9 +/（）-]{1,23})\n(?= {2,}\S)/u.exec(text.data);
+        if (match) sections.push({row, text, match});
+      }
+      if (sections.length >= 3 && sections.every(({match}, i) => Number(match[2]) === i + 1)) {
+        for (const {row, text, match} of sections) {
+          const label = document.createElement('h2');
+          label.id = 'post-section-' + match[2];
+          const number = document.createElement('span');
+          number.className = 'post-section-number';
+          // Keep the original newline with the title. The paragraph then
+          // starts its own first line, just like one after a Markdown h2.
+          const title = text.splitText(match[1].length);
+          title.splitText(match[3].length + 1);
+          row.before(label);
+          number.append(text);
+          label.append(number, title);
+          const link = document.createElement('a');
+          link.href = '#' + label.id;
+          link.textContent = match[1] + ' ' + match[3];
+          link.dataset.tocLevel = '2';
+          toc.append(link);
+        }
+      }
+    }
+    page.classList.toggle('show-toc', !!toc.querySelector('a[href^="#"]'));
+  }
+
+  // Markdown preserves literal spaces. Suppress only the manual first-line
+  // padding, leaving the original text and all internal spacing intact.
+  function initPostIndent() {
+    for (const p of $$('.orange-post .article-content > p')) {
+      if (p.matches('.not-markdown') || !p.textContent.trim() ||
+          p.querySelector('.math.display,math[display="block"]')) continue;
+      const first = p.firstChild;
+      if (first?.nodeType === Node.TEXT_NODE) {
+        const padding = /^[ \t\u3000\u00a0]+/.exec(first.data);
+        if (padding) {
+          first.splitText(padding[0].length);
+          const space = document.createElement('span');
+          space.hidden = true;
+          first.before(space);
+          space.append(first);
+        }
+      }
+      p.classList.add('post-prose');
+    }
+  }
+
   // Build the outline from heading levels: LaTeX sections start at h2.
   function initToc(){
     $$('.post-toc .toc').forEach(toc=>{
@@ -149,9 +211,31 @@
   }
 
   let subtitleTimer,pageObserver;
-  function initPage(){clearInterval(subtitleTimer);pageObserver?.disconnect();initToc();initStudyNotePreview();
+  function initPage(){clearInterval(subtitleTimer);pageObserver?.disconnect();initPostOutline();initPostIndent();initToc();initStudyNotePreview();
   const subtitle=$('#subtitle');if(subtitle){const text=subtitle.dataset.text||'';const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced)subtitle.textContent=text;else{let i=0;const cursor=document.createElement('span');cursor.className='typing-cursor';cursor.textContent='|';subtitle.after(cursor);subtitleTimer=setInterval(()=>{subtitle.textContent=text.slice(0,++i);if(i>=text.length)clearInterval(subtitleTimer)},90)}}
-  const headings=$$('.article-content :is(h1,h2,h3,h4,h5,h6)[id]');if(headings.length){pageObserver=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){$$('.post-toc a').forEach(a=>a.classList.toggle('active',a.hash==='#'+e.target.id))}},{rootMargin:'-10% 0px -70% 0px'});headings.forEach(h=>pageObserver.observe(h))}
+  const headings=$$('.article-content :is(h1,h2,h3,h4,h5,h6)[id]');
+  if (headings.length) {
+    const links = $$('.post-toc a[href^="#"]');
+    const post = $('.orange-post');
+    function updateHeading(entries) {
+      if (post) {
+        const current = headings.findLast(h => h.getBoundingClientRect().top <= 120) || headings[0];
+        for (const link of links) {
+          const active = link.getAttribute('href') === '#' + current.id;
+          link.classList.toggle('active', active);
+          if (active) link.setAttribute('aria-current', 'location');
+          else link.removeAttribute('aria-current');
+        }
+      } else {
+        for (const e of entries) if (e.isIntersecting)
+          links.forEach(a => a.classList.toggle('active', a.hash === '#' + e.target.id));
+      }
+    }
+    pageObserver = new IntersectionObserver(updateHeading, post
+      ? {rootMargin:'-120px 0px 0px', threshold:[0,1]}
+      : {rootMargin:'-10% 0px -70% 0px'});
+    headings.forEach(h => pageObserver.observe(h));
+  }
   }
   document.addEventListener('orange:page',initPage);initPage();
 })();
