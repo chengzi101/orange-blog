@@ -489,6 +489,25 @@ html.dark .orange-project-card{background:rgba(26,36,52,.94);border-color:rgba(1
 .orange-post .article-header .name { font-size: 1rem; }
 .orange-post .article-header .article-meta-info { display:flex; flex-wrap:wrap; row-gap:4px; }
 .orange-post .article-header .info { min-width: 0; overflow-wrap: anywhere; }
+.orange-post .post-summary {
+  margin: 24px var(--post-gutter) 0;
+  padding: 14px clamp(14px, 2vw, 20px) 16px;
+  border-inline-start: 3px solid var(--post-accent);
+  border-radius: 0 10px 10px 0;
+  background: #fff5eb;
+  color: var(--post-body);
+  font-size: 1rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.dark .orange-post .post-summary { background: rgba(255, 173, 118, .09); }
+.orange-post .post-summary strong { color: var(--post-accent); font-weight: 700; }
+.orange-post .post-summary p { margin: 4px 0 0; white-space: pre-line; }
+.orange-post .post-summary a {
+  color: var(--post-accent);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 .orange-post .article-content-container .article-content {
   margin-top: 28px;
   padding: 0 var(--post-gutter) 22px;

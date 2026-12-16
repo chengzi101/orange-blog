@@ -61,7 +61,8 @@
         <label class="check-label"><input type="checkbox" name="is_featured" value="1" {% if post and post.is_featured %}checked{% endif %}><span><b>设为首页精选</b><small>会替换当前精选文章</small></span></label>
 
           <details><summary>摘要</summary>
-            <textarea name="excerpt" rows="5" aria-label="文章摘要" placeholder="留空时自动从正文生成">{{ post.excerpt if post else '' }}</textarea>
+            <textarea name="excerpt" rows="5" aria-label="文章摘要" placeholder="填写后显示在正文上方">{{ post.excerpt|custom_excerpt(post.content, post.content_format) if post else '' }}</textarea>
+            <small>留空时仅在文章列表等位置使用正文摘录，详情页直接显示正文。</small>
           </details>
           <details><summary>文章封面</summary>
         <section class="editor-cover" data-cover-editor aria-labelledby="editor-cover-title">

@@ -1188,6 +1188,35 @@ def plain_excerpt(content: str, limit: int = 120) -> str:
     return text[:limit] + ("…" if len(text) > limit else "")
 
 
+def automatic_excerpt(content: str, latex_html: str | None = None) -> str:
+    if latex_html is not None:
+        content = bleach.clean(latex_html, tags=set(), attributes={}, strip=True)
+    return plain_excerpt(content)
+
+
+@app.template_filter("custom_excerpt")
+def custom_excerpt(excerpt: str, content: str, content_format: str, article_html: str | None = None) -> str:
+    # Existing posts store both automatic and handwritten excerpts in the same field.
+    text = (excerpt or "").strip()
+    if not text or text == plain_excerpt(content):
+        return ""
+    if content_format == "latex":
+        if article_html is None:  # The editor has no rendered article yet.
+            try:
+                article_html = latex_bundle(content)[0]
+            except LatexRenderError:
+                return text
+        if text == automatic_excerpt(content, article_html):
+            return ""
+    return text
+
+
+@app.template_filter("excerpt_parts")
+def excerpt_parts(text: str) -> list[str]:
+    # Keep URL spans separate so Jinja escapes both the label and href, including after a Chinese colon.
+    return re.split(r"""(https?://[^\s<>"'，。；！？、（）]+)""", text, flags=re.I)
+
+
 def reading_minutes(content: str) -> int:
     chinese = len(re.findall(r"[\u4e00-\u9fff]", content or ""))
     words = len(re.findall(r"[A-Za-z0-9]+", content or ""))
@@ -2452,10 +2481,7 @@ def save_post(post_id: int | None = None):
         flash("标题和正文不能为空。", "error")
         return None
     if not excerpt:
-        if content_format == 'latex' and latex_html is not None:
-            excerpt = plain_excerpt(bleach.clean(latex_html, tags=set(), attributes={}, strip=True))
-        else:
-            excerpt = plain_excerpt(content)
+        excerpt = automatic_excerpt(content, latex_html)
     db = get_db()
     old = db.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone() if post_id is not None else None
     cover_image = request.form.get('cover_image', old['cover_image'] if old else '').strip()
@@ -2581,7 +2607,7 @@ def admin_preview():
     preview_time = now_iso()
     preview = SimpleNamespace(
         title=request.form.get("title", "").strip() or "未命名文章",
-        excerpt=request.form.get("excerpt", "").strip() or plain_excerpt(content),
+        excerpt=request.form.get("excerpt", "").strip(),
         content=content,
         cover_image=cover_image,
         cover_position=position,
