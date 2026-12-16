@@ -57,42 +57,51 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();drawer?.classList.remove('orange-open');lightbox?.classList.remove('orange-open')}if(e.key==='Tab'&&overlay?.classList.contains('active')){const items=[input,$('.popup-btn-close')];if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items[1].focus()}else if(!e.shiftKey&&document.activeElement===items[1]){e.preventDefault();items[0].focus()}}});
   const percent=$('.tool-scroll-to-top .percent');window.addEventListener('scroll',()=>{if(percent){const max=document.documentElement.scrollHeight-innerHeight;percent.textContent=max>0?Math.round(scrollY/max*100)+'%':''}},{passive:true});
 
-  // Older Markdown posts sometimes put "1.标题" and indented prose in a
-  // single paragraph. Only decorate a complete, unambiguous series of these.
+  // Numbered headings may be a standalone paragraph or share the first
+  // line of a paragraph with its body. Preserve the original text nodes.
   function initPostOutline() {
     const page = $('.orange-post');
     const article = page?.querySelector('.article-content');
     const toc = page?.querySelector('.post-toc .toc');
     if (!article || !toc) return;
-    if (article.dataset.contentFormat === 'markdown' &&
-        !article.querySelector('h1,h2,h3,h4,h5,h6') && !toc.querySelector('a')) {
-      const rows = [...article.querySelectorAll(':scope > p')];
-      const sections = [];
-      for (const row of rows) {
+    if (article.dataset.contentFormat === 'markdown' && !toc.dataset.collapsible && window.orangeNumberedSections) {
+      const rows = [];
+      for (const row of article.querySelectorAll(':scope > p')) {
         const text = row.firstChild;
         if (text?.nodeType !== Node.TEXT_NODE) continue;
-        const match = /^(([1-9]\d?)[.、．])([\p{Script=Han}][\p{Script=Han}a-zA-Z0-9 +/（）-]{1,23})\n(?= {2,}\S)/u.exec(text.data);
-        if (match) sections.push({row, text, match});
+        const end = text.data.indexOf('\n');
+        if (end < 0 && text.nextSibling) continue;
+        rows.push({row, text, line: end < 0 ? text.data : text.data.slice(0, end)});
       }
-      if (sections.length >= 3 && sections.every(({match}, i) => Number(match[2]) === i + 1)) {
-        for (const {row, text, match} of sections) {
+      const sections = window.orangeNumberedSections(rows);
+      if (sections.length) {
+        const anchors = new Map();
+        for (const a of toc.querySelectorAll('a[href^="#"]')) {
+          let key = a.hash.slice(1);
+          try { key = decodeURIComponent(key); } catch { /* literal percent */ }
+          anchors.set(key, a);
+        }
+        for (const {row, text, line, index, prefix, title} of sections) {
           const label = document.createElement('h2');
-          label.id = 'post-section-' + match[2];
+          label.id = 'post-section-' + index;
+          while (document.getElementById(label.id)) label.id += '-section';
+          const length = line.length + (text.data.length > line.length ? 1 : 0);
+          if (text.data.length > length) text.splitText(length);
+          const rest = text.splitText(line.indexOf(prefix) + prefix.length);
           const number = document.createElement('span');
           number.className = 'post-section-number';
-          // Keep the original newline with the title. The paragraph then
-          // starts its own first line, just like one after a Markdown h2.
-          const title = text.splitText(match[1].length);
-          title.splitText(match[3].length + 1);
-          row.before(label);
           number.append(text);
-          label.append(number, title);
+          label.append(number, rest);
+          row.before(label);
+          if (!row.hasChildNodes()) row.remove();
           const link = document.createElement('a');
           link.href = '#' + label.id;
-          link.textContent = match[1] + ' ' + match[3];
-          link.dataset.tocLevel = '2';
-          toc.append(link);
+          link.textContent = prefix + ' ' + title;
+          anchors.set(label.id, link);
         }
+        const ordered = [...article.querySelectorAll(':is(h1,h2,h3,h4,h5,h6)[id]')]
+          .map(h => anchors.get(h.id)).filter(Boolean);
+        toc.replaceChildren(...ordered);
       }
     }
     page.classList.toggle('show-toc', !!toc.querySelector('a[href^="#"]'));
@@ -210,31 +219,54 @@
     });
   }
 
-  let subtitleTimer,pageObserver;
-  function initPage(){clearInterval(subtitleTimer);pageObserver?.disconnect();initPostOutline();initPostIndent();initToc();initStudyNotePreview();
+  let subtitleTimer, pageObserver, postScroll;
+  function initPage(){
+  clearInterval(subtitleTimer);
+  pageObserver?.disconnect();
+  postScroll?.abort();
+  initPostOutline();initPostIndent();initToc();initStudyNotePreview();
   const subtitle=$('#subtitle');if(subtitle){const text=subtitle.dataset.text||'';const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced)subtitle.textContent=text;else{let i=0;const cursor=document.createElement('span');cursor.className='typing-cursor';cursor.textContent='|';subtitle.after(cursor);subtitleTimer=setInterval(()=>{subtitle.textContent=text.slice(0,++i);if(i>=text.length)clearInterval(subtitleTimer)},90)}}
   const headings=$$('.article-content :is(h1,h2,h3,h4,h5,h6)[id]');
   if (headings.length) {
     const links = $$('.post-toc a[href^="#"]');
     const post = $('.orange-post');
-    function updateHeading(entries) {
-      if (post) {
-        const current = headings.findLast(h => h.getBoundingClientRect().top <= 120) || headings[0];
+    if (post) {
+      postScroll = new AbortController();
+      const {signal} = postScroll;
+      const targets = links.map(a => {
+        try { return document.getElementById(decodeURIComponent(a.hash.slice(1))); }
+        catch { return null; }
+      });
+      let previous, frame;
+      function updateHeading() {
+        frame = 0;
+        if (signal.aborted) return;
+        const atBottom = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+        const current = atBottom ? headings.at(-1) :
+          headings.findLast(h => h.getBoundingClientRect().top <= 120) || headings[0];
+        if (previous === current) return;
+        previous = current;
+        let i = 0;
         for (const link of links) {
-          const active = link.getAttribute('href') === '#' + current.id;
+          const active = targets[i++] === current;
           link.classList.toggle('active', active);
           if (active) link.setAttribute('aria-current', 'location');
           else link.removeAttribute('aria-current');
         }
-      } else {
+      }
+      function schedule() {
+        if (!frame) frame = requestAnimationFrame(updateHeading);
+      }
+      window.addEventListener('scroll', schedule, {passive:true,signal});
+      window.addEventListener('resize', schedule, {signal});
+      schedule();
+    } else {
+      pageObserver = new IntersectionObserver(entries => {
         for (const e of entries) if (e.isIntersecting)
           links.forEach(a => a.classList.toggle('active', a.hash === '#' + e.target.id));
-      }
+      }, {rootMargin:'-10% 0px -70% 0px'});
+      headings.forEach(h => pageObserver.observe(h));
     }
-    pageObserver = new IntersectionObserver(updateHeading, post
-      ? {rootMargin:'-120px 0px 0px', threshold:[0,1]}
-      : {rootMargin:'-10% 0px -70% 0px'});
-    headings.forEach(h => pageObserver.observe(h));
   }
   }
   document.addEventListener('orange:page',initPage);initPage();

@@ -139,13 +139,6 @@
   });
   form.addEventListener('orange-draft-restored', () => { cancel();update(); });
   source.addEventListener('input', () => { if (!Number(form.dataset.coverUploading)) update(); });
-  form.querySelector('[data-insert-code]')?.addEventListener('click', () => {
-    const start = source.selectionStart, end = source.selectionEnd;
-    const snippet = '\n\n```cpp\n' + (source.value.slice(start, end) || '// 在这里输入代码') + '\n```\n\n';
-    source.setRangeText(snippet, start, end, 'end');
-    source.setSelectionRange(start + 9, start + snippet.length - 6);
-    source.dispatchEvent(new Event('input', {bubbles: true}));
-  });
   const format = form.elements.namedItem('content_format');
   const codeTools = form.querySelector('.editor-code-tools');
   const updateFormat = () => { codeTools.hidden = format?.value === 'latex'; };

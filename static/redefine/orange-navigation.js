@@ -98,9 +98,9 @@
    const next=new DOMParser().parseFromString(await response.text(),'text/html');
    const content=next.querySelector('#main-content');if(!content||!next.querySelector('.navbar-container'))throw Error();
    // Pages requiring their own scripts use a normal load instead.
-   if(content.querySelector('script')||Array.from(next.scripts).some(s=>s.src&&!/\/(orange-theme|scroll-blur|orange-navigation|codex-activity|community)\.js(?:\?|$)/.test(s.src)))throw Error();
+   if(content.querySelector('script')||Array.from(next.scripts).some(s=>s.src&&!/\/(post-sections|orange-theme|scroll-blur|orange-navigation|codex-activity|community)\.js(?:\?|$)/.test(s.src)))throw Error();
    if(own!==serial)return;
-   const assetList=doc=>Array.from(doc.querySelectorAll('script[src],link[rel="stylesheet"]')).map(n=>n.getAttribute('src')||n.getAttribute('href')).filter(x=>/\.css(?:[?#]|$)/i.test(x)||/\/(orange-theme|scroll-blur|orange-navigation|codex-activity|community)\.js(?:[?#]|$)/.test(x)).sort().join('|');
+   const assetList=doc=>Array.from(doc.querySelectorAll('script[src],link[rel="stylesheet"]')).map(n=>n.getAttribute('src')||n.getAttribute('href')).filter(x=>/\.css(?:[?#]|$)/i.test(x)||/\/(post-sections|orange-theme|scroll-blur|orange-navigation|codex-activity|community)\.js(?:[?#]|$)/.test(x)).sort().join('|');
    if(assetList(document)!==assetList(next)){location.assign(target.href);return;}
    if(next.querySelector('#codex-activity')){
     try{const dataResponse=await fetch('/static/redefine/codex-activity.json?t='+Date.now(),{cache:'no-store',signal:request.signal});if(dataResponse.ok)window.orangeTokenActivityData=await dataResponse.json()}catch(error){if(error.name==='AbortError')throw error}
