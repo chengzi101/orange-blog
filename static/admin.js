@@ -471,6 +471,7 @@
       selectAll.indeterminate = selectedCount > 0 && selectedCount < items.length;
       countLabel.textContent = `已选择 ${selectedCount} 项`;
       submitButton.disabled = selectedCount === 0;
+      bulkForm.dataset.confirmTitle = `永久删除选中的 ${selectedCount} ${bulkForm.dataset.itemLabel}？`;
       toolbar.classList.toggle('has-selection', selectedCount > 0);
     };
 
@@ -482,18 +483,6 @@
     });
     items.forEach((item) => item.addEventListener('change', updateSelection));
 
-    bulkForm.addEventListener('submit', (event) => {
-      const selectedCount = items.filter((item) => item.checked).length;
-      if (!selectedCount) {
-        event.preventDefault();
-        return;
-      }
-      const label = bulkForm.dataset.itemLabel || '项内容';
-      const warning = bulkForm.dataset.bulkWarning || '删除后可以在回收站恢复。';
-      if (!window.confirm(`确定删除选中的 ${selectedCount} ${label}吗？\n${warning}`)) {
-        event.preventDefault();
-      }
-    });
     updateSelection();
   });
 })();

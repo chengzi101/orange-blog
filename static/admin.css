@@ -225,38 +225,11 @@ label,.popular-list p,.writing-prompts p,.revision-list>article>p{color:#74665b}
 .operations-list b{color:var(--muted);font-size:10px;font-weight:500;font-variant-numeric:tabular-nums}
 .operations-list .operation-empty{grid-column:1/-1;min-height:100px;justify-content:center}
 .operations-list .operation-empty p{flex:none;margin:0;color:var(--muted)}
-.trash-title{align-items:flex-end}
-.trash-title>div>span{display:block;margin-top:12px;color:var(--muted);font-size:12px}
-.empty-trash-button{border:1px solid #e4b8b3;border-radius:10px;background:#fff3f1;color:#a53f37;padding:12px 16px;font-weight:750;cursor:pointer}
-.empty-trash-button:hover{border-color:var(--danger);background:#ffe8e5}
-.trash-stats{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:28px;border:1px solid var(--line);border-radius:15px;background:#fff;overflow:hidden}
-.trash-stats>div{padding:22px;border-right:1px solid var(--line)}
-.trash-stats>div:last-child{border:0}
-.trash-stats strong{display:block;margin-bottom:8px;font-size:30px;letter-spacing:-.04em}
-.trash-stats span{color:var(--muted);font-size:10px}
-.trash-list{border-top:1px solid var(--line)}
-.trash-list>article{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:24px;align-items:center;padding:24px 0;border-bottom:1px solid var(--line)}
-.trash-type{justify-self:start;padding:6px 9px;border-radius:99px;background:#f3ede7;color:#75675c;font-size:10px}
-.trash-type-post{background:#fff0e3;color:#b85220}
-.trash-list h2{margin:0 0 8px;font-size:18px}
-.trash-list p{margin:0;color:var(--muted);font-size:10px}
-.restore-button{color:var(--orange)!important;font-weight:750}
-.trash-empty{padding:90px 0;text-align:center}
-.trash-empty>span{display:block;color:#63a16c;font-size:44px}
-.trash-empty h2{margin:18px 0 8px;font-size:28px}
-.trash-empty p{margin:0 0 24px;color:var(--muted)}
-.trash-empty a{color:var(--orange);font-size:12px}
-
 @media(max-width:960px){
   .operations-list{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:760px){
   .operations-list{grid-template-columns:1fr}
-  .trash-stats{grid-template-columns:repeat(2,1fr)}
-  .trash-stats>div:nth-child(2){border-right:0}
-  .trash-stats>div:nth-child(-n+2){border-bottom:1px solid var(--line)}
-  .trash-list>article{grid-template-columns:1fr;gap:12px}
-  .trash-title{align-items:flex-start;flex-direction:column}
 }
 
 /* Anonymous visitor analytics */

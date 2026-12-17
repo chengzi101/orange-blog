@@ -38,7 +38,7 @@ orange-blog/
 └── SOURCE_BASELINE.md        # 初始源码核对范围
 ```
 
-`security_admin.py`、`auth_maintenance.py`、`migrate_auth.py`、`migrate_community.py`、`ticket_handoff.py`、`cleanup-trash.py` 是维护或迁移入口；普通本地试运行不需要执行它们。
+`security_admin.py`、`auth_maintenance.py`、`migrate_auth.py`、`migrate_community.py`、`ticket_handoff.py` 是维护或迁移入口；普通本地试运行不需要执行它们。
 
 ## 安装依赖
 

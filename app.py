@@ -29,8 +29,7 @@ import markdown
 from markdown.blockprocessors import ParagraphProcessor
 from article_features import ArticleMarkdown, init_cover_schema, valid_cover, post_cover, valid_cover_position, cover_position
 from latex_renderer import LatexRenderError, latex_bundle
-from community import init_community, install_community, snapshot_post_community, restore_post_community
-from project_community import snapshot_project_community, restore_project_community
+from community import init_community, install_community
 from flask import (
     Flask,
     Response,
@@ -169,19 +168,6 @@ def clear_legacy_post_tags(db: sqlite3.Connection, post_columns: set[str]) -> No
     # Older SQLite releases cannot drop columns. New databases omit this field.
     if "tags" in post_columns:
         db.execute("UPDATE posts SET tags = '' WHERE tags <> ''")
-
-    rows = db.execute("SELECT id, payload FROM trash_items WHERE item_type = 'post'").fetchall()
-    for row in rows:
-        try:
-            payload = json.loads(row["payload"])
-        except json.JSONDecodeError:
-            continue
-        if isinstance(payload, dict) and "tags" in payload:
-            del payload["tags"]
-            db.execute(
-                "UPDATE trash_items SET payload = ? WHERE id = ?",
-                (json.dumps(payload, ensure_ascii=False), row["id"]),
-            )
 
 
 def init_db() -> None:
@@ -359,18 +345,6 @@ def init_db() -> None:
     )
     db.execute(
         """
-        CREATE TABLE IF NOT EXISTS trash_items (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            item_type TEXT NOT NULL CHECK(item_type IN ('post', 'project', 'note', 'media')),
-            original_id INTEGER NOT NULL,
-            title TEXT NOT NULL DEFAULT '',
-            payload TEXT NOT NULL,
-            deleted_at TEXT NOT NULL
-        )
-        """
-    )
-    db.execute(
-        """
         CREATE TABLE IF NOT EXISTS activity_log (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             action TEXT NOT NULL,
@@ -389,7 +363,6 @@ def init_db() -> None:
     db.execute("CREATE INDEX IF NOT EXISTS visit_events_time_idx ON visit_events(visited_at DESC)")
     db.execute("CREATE INDEX IF NOT EXISTS visit_events_kind_idx ON visit_events(is_bot, js_verified, visited_at DESC)")
     db.execute("CREATE INDEX IF NOT EXISTS visit_events_visitor_idx ON visit_events(visitor_hash, visited_at DESC)")
-    db.execute("CREATE INDEX IF NOT EXISTS trash_deleted_idx ON trash_items(deleted_at DESC)")
     db.execute("CREATE INDEX IF NOT EXISTS activity_created_idx ON activity_log(created_at DESC)")
 
     base_seed_initialized = db.execute(
@@ -984,36 +957,6 @@ def selected_content_ids(limit: int = 500) -> list[int]:
     return selected
 
 
-TRASH_TYPES = {
-    "post": {
-        "table": "posts",
-        "title": "title",
-        "columns": [
-            "id", "title", "slug", "excerpt", "content", "category",
-            "is_featured", "views", "status", "published_at", "created_at", "updated_at", "content_format", "cover_image", "cover_position",
-        ],
-    },
-    "project": {
-        "table": "projects",
-        "title": "title",
-        "columns": [
-            "id", "title", "slug", "summary", "content", "stack", "status", "link",
-            "year", "is_featured", "is_visible", "sort_order", "created_at", "updated_at",
-        ],
-    },
-    "note": {
-        "table": "notes",
-        "title": "content",
-        "columns": ["id", "content", "mood", "status", "created_at", "updated_at"],
-    },
-    "media": {
-        "table": "media",
-        "title": "original_name",
-        "columns": ["id", "original_name", "filename", "mime_type", "size", "created_at"],
-    },
-}
-
-
 def log_admin_action(
     action: str, item_type: str = "", item_title: str = "", detail: str = ""
 ) -> None:
@@ -1034,131 +977,54 @@ def log_admin_action(
     )
 
 
-def move_content_to_trash(item_type: str, selected: list[int]) -> int:
-    config = TRASH_TYPES[item_type]
-    table = config["table"]
-    placeholders = ",".join("?" for _ in selected)
+def delete_content(item_type: str, selected: list[int]) -> int:
+    # Reject old forms that promised a reversible deletion.
+    if request.form.get("confirm_permanent") != "1":
+        abort(400, "请刷新页面后重新确认永久删除。")
     db = get_db()
-    rows = db.execute(
-        f"SELECT * FROM {table} WHERE id IN ({placeholders})", selected
-    ).fetchall()
-    deleted_at = now_iso()
-    for row in rows:
-        payload = dict(row)
-        if item_type == "post":
-            payload.pop("tags", None)
-            payload["__community"] = snapshot_post_community(db, row["id"])
-            payload["__revisions"] = [
-                dict(item)
-                for item in db.execute(
-                    "SELECT * FROM post_revisions WHERE post_id = ? ORDER BY id",
-                    (row["id"],),
-                ).fetchall()
-            ]
-        if item_type == "project":
-            payload["__community"] = snapshot_project_community(db, row["id"])
-        title = str(row[config["title"]])
-        db.execute(
-            """
-            INSERT INTO trash_items (item_type, original_id, title, payload, deleted_at)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (
-                item_type,
-                row["id"],
-                title[:180],
-                json.dumps(payload, ensure_ascii=False),
-                deleted_at,
-            ),
-        )
-        log_admin_action("移入回收站", item_type, title)
-    if rows:
-        db.execute(f"DELETE FROM {table} WHERE id IN ({placeholders})", selected)
-    db.commit()
+    if item_type == "media":
+        return delete_media_files(db, selected)
+
+    table, title = {
+        "post": ("posts", "title"),
+        "project": ("projects", "title"),
+        "note": ("notes", "content"),
+    }[item_type]
+    marks = ",".join("?" for _ in selected)
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        rows = db.execute(
+            f"SELECT {title} FROM {table} WHERE id IN ({marks})", selected
+        ).fetchall()
+        db.execute(f"DELETE FROM {table} WHERE id IN ({marks})", selected)
+        for row in rows:
+            log_admin_action("永久删除", item_type, row[title])
     return len(rows)
 
 
-def delete_trashed_media_file(payload: dict) -> bool:
-    filename = str(payload.get("filename", ""))
-    target = (UPLOAD_DIR / filename).resolve()
-    if not filename or target.parent != UPLOAD_DIR.resolve() or not target.exists():
-        return True
-    try:
-        target.unlink()
-        return True
-    except OSError:
-        return False
-
-
-
-TRASH_RETENTION_DAYS = 30
-
-
-@app.template_filter("trash_expiry")
-def trash_expiry(value: str) -> str:
-    try:
-        deleted = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return (deleted + timedelta(days=TRASH_RETENTION_DAYS)).isoformat()
-    except (ValueError, TypeError):
-        return ""
-
-
-def purge_expired_trash(now: datetime | None = None, dry_run: bool = False) -> dict[str, int]:
-    """Purge only expired trash; serialize against restores and retain failed files."""
-    current = now or datetime.now(timezone.utc)
-    if current.tzinfo is None:
-        current = current.replace(tzinfo=timezone.utc)
-    cutoff = (current.astimezone(timezone.utc) - timedelta(days=TRASH_RETENTION_DAYS)).isoformat()
-    db = get_db()
-    result = {"eligible": 0, "deleted": 0, "failed": 0, "retained_files": 0}
-    db.execute("BEGIN IMMEDIATE")
-    try:
-        expired = db.execute(
-            "SELECT * FROM trash_items WHERE julianday(deleted_at) <= julianday(?) ORDER BY id",
-            (cutoff,),
-        ).fetchall()
-        result["eligible"] = len(expired)
-        if dry_run:
-            db.rollback()
-            return result
-        # A shared or restored media file must survive another trash entry expiring.
-        active_files = {row["filename"] for row in db.execute("SELECT filename FROM media")}
-        media_refs: dict[str, int] = {}
-        for row in db.execute("SELECT payload FROM trash_items WHERE item_type = 'media'"):
-            try:
-                data = json.loads(row["payload"])
-                filename = data.get("filename", "") if isinstance(data, dict) else ""
-                if filename:
-                    media_refs[filename] = media_refs.get(filename, 0) + 1
-            except (ValueError, TypeError):
-                continue
-        for item in expired:
-            filename = ""
-            if item["item_type"] == "media":
-                try:
-                    payload = json.loads(item["payload"])
-                    if not isinstance(payload, dict) or not isinstance(payload.get("filename"), str) or not payload["filename"]:
-                        raise ValueError("Invalid media payload")
-                    filename = payload["filename"]
-                except (ValueError, TypeError):
-                    result["failed"] += 1
+def delete_media_files(db: sqlite3.Connection, selected: list[int]) -> int:
+    # Keep the corresponding row if a file cannot be removed.
+    deleted = 0
+    for media_id in selected:
+        try:
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                row = db.execute(
+                    "SELECT filename, original_name FROM media WHERE id = ?", (media_id,)
+                ).fetchone()
+                if row is None:
                     continue
-                if filename in active_files or media_refs.get(filename, 0) > 1:
-                    result["retained_files"] += 1
-                elif not delete_trashed_media_file(payload):
-                    result["failed"] += 1
-                    continue
-            db.execute("DELETE FROM trash_items WHERE id = ?", (item["id"],))
-            if filename:
-                media_refs[filename] = max(0, media_refs.get(filename, 0) - 1)
-            result["deleted"] += 1
-        if result["deleted"]:
-            log_admin_action("自动清理回收站", "system", "", f"保留满 {TRASH_RETENTION_DAYS} 天，彻底删除 {result['deleted']} 项")
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
-    return result
+                filename = row["filename"]
+                target = UPLOAD_DIR / filename
+                if not filename or filename != target.name or target.is_symlink():
+                    raise OSError("Invalid upload path")
+                db.execute("DELETE FROM media WHERE id = ?", (media_id,))
+                log_admin_action("永久删除", "media", row["original_name"])
+                target.unlink(missing_ok=True)
+            deleted += 1
+        except OSError:
+            app.logger.warning("Failed to delete media id=%s", media_id, exc_info=True)
+    return deleted
 
 
 def admin_required(view):
@@ -2243,7 +2109,7 @@ def admin_dashboard():
     sql = "SELECT * FROM posts"
     if where:
         sql += " WHERE " + " AND ".join(where)
-    sql += " ORDER BY updated_at DESC, id DESC"
+    sql += " ORDER BY published_at DESC, id DESC"
     db = get_db()
     posts = db.execute(sql, params).fetchall()
     stats = db.execute(
@@ -2375,14 +2241,11 @@ def admin_dashboard():
     recent_operations = db.execute(
         "SELECT * FROM activity_log ORDER BY created_at DESC, id DESC LIMIT 8"
     ).fetchall()
-    trash_count = db.execute(
-        "SELECT COUNT(*) AS n FROM trash_items"
-    ).fetchone()["n"]
     return render_template(
         "admin_dashboard.html", posts=posts, stats=stats, content_stats=content_stats,
         traffic=traffic, popular=popular, category_stats=category_stats,
         visitor_stats=visitor_stats, popular_articles=popular_articles, referrers=referrers,
-        recent_operations=recent_operations, trash_count=trash_count,
+        recent_operations=recent_operations,
         status_filter=status_filter, query=query
     )
 
@@ -2785,8 +2648,8 @@ def admin_project_edit(project_id: int):
 @admin_required
 def admin_project_delete(project_id: int):
     validate_csrf()
-    deleted = move_content_to_trash("project", [project_id])
-    flash("项目已移入回收站。" if deleted else "没有找到这个项目。", "success" if deleted else "error")
+    deleted = delete_content("project", [project_id])
+    flash("项目已永久删除。" if deleted else "没有找到这个项目。", "success" if deleted else "error")
     return redirect(url_for("admin_projects"))
 
 
@@ -2798,8 +2661,8 @@ def admin_projects_bulk_delete():
     if not selected:
         flash("请先选择要删除的项目。", "error")
         return redirect(url_for("admin_projects"))
-    deleted = move_content_to_trash("project", selected)
-    flash(f"已将 {deleted} 个项目移入回收站。", "success")
+    deleted = delete_content("project", selected)
+    flash(f"已永久删除 {deleted} 个项目。", "success")
     return redirect(url_for("admin_projects"))
 
 
@@ -2871,8 +2734,8 @@ def admin_note_edit(note_id: int):
 @admin_required
 def admin_note_delete(note_id: int):
     validate_csrf()
-    deleted = move_content_to_trash("note", [note_id])
-    flash("片段已移入回收站。" if deleted else "没有找到这条片段。", "success" if deleted else "error")
+    deleted = delete_content("note", [note_id])
+    flash("片段已永久删除。" if deleted else "没有找到这条片段。", "success" if deleted else "error")
     return redirect(url_for("admin_notes"))
 
 
@@ -2884,8 +2747,8 @@ def admin_notes_bulk_delete():
     if not selected:
         flash("请先选择要删除的片段。", "error")
         return redirect(url_for("admin_notes"))
-    deleted = move_content_to_trash("note", selected)
-    flash(f"已将 {deleted} 条片段移入回收站。", "success")
+    deleted = delete_content("note", selected)
+    flash(f"已永久删除 {deleted} 条片段。", "success")
     return redirect(url_for("admin_notes"))
 
 
@@ -2974,8 +2837,8 @@ def admin_media():
 @admin_required
 def admin_media_delete(media_id: int):
     validate_csrf()
-    deleted = move_content_to_trash("media", [media_id])
-    flash("图片已移入回收站。" if deleted else "没有找到这张图片。", "success" if deleted else "error")
+    deleted = delete_content("media", [media_id])
+    flash("图片已永久删除。" if deleted else "未能删除图片，请检查图片记录与文件权限。", "success" if deleted else "error")
     return redirect(url_for("admin_media"))
 
 
@@ -2987,8 +2850,11 @@ def admin_media_bulk_delete():
     if not selected:
         flash("请先选择要删除的图片。", "error")
         return redirect(url_for("admin_media"))
-    deleted = move_content_to_trash("media", selected)
-    flash(f"已将 {deleted} 张图片移入回收站。", "success")
+    deleted = delete_content("media", selected)
+    if deleted == len(selected):
+        flash(f"已永久删除 {deleted} 张图片。", "success")
+    else:
+        flash(f"已删除 {deleted} 张图片，另有 {len(selected) - deleted} 张未找到或删除失败。", "error")
     return redirect(url_for("admin_media"))
 
 
@@ -3077,8 +2943,8 @@ def admin_toggle(post_id: int):
 @admin_required
 def admin_delete(post_id: int):
     validate_csrf()
-    deleted = move_content_to_trash("post", [post_id])
-    flash("文章已移入回收站。" if deleted else "没有找到这篇文章。", "success" if deleted else "error")
+    deleted = delete_content("post", [post_id])
+    flash("文章已永久删除。" if deleted else "没有找到这篇文章。", "success" if deleted else "error")
     return redirect(url_for("admin_dashboard"))
 
 
@@ -3090,135 +2956,9 @@ def admin_posts_bulk_delete():
     if not selected:
         flash("请先选择要删除的文章。", "error")
         return redirect(url_for("admin_dashboard"))
-    deleted = move_content_to_trash("post", selected)
-    flash(f"已将 {deleted} 篇文章移入回收站。", "success")
+    deleted = delete_content("post", selected)
+    flash(f"已永久删除 {deleted} 篇文章。", "success")
     return redirect(url_for("admin_dashboard"))
-
-
-@app.get("/admin/trash")
-@admin_required
-def admin_trash():
-    items = get_db().execute(
-        "SELECT * FROM trash_items WHERE item_type != 'note' ORDER BY deleted_at DESC, id DESC"
-    ).fetchall()
-    counts = {
-        row["item_type"]: row["count"]
-        for row in get_db().execute(
-            "SELECT item_type, COUNT(*) AS count FROM trash_items WHERE item_type != 'note' GROUP BY item_type"
-        ).fetchall()
-    }
-    return render_template("admin_trash.html", items=items, counts=counts)
-
-
-@app.post("/admin/trash/restore/<int:trash_id>")
-@admin_required
-def admin_trash_restore(trash_id: int):
-    validate_csrf()
-    db = get_db()
-    db.execute("BEGIN IMMEDIATE")
-    item = db.execute("SELECT * FROM trash_items WHERE id = ?", (trash_id,)).fetchone()
-    if item is None:
-        abort(404)
-    config = TRASH_TYPES[item["item_type"]]
-    payload = json.loads(item["payload"])
-    row_data = {column: payload.get(column) for column in config["columns"]}
-    if item['item_type'] == 'post' and not row_data.get('content_format'):
-        row_data['content_format'] = 'markdown'
-    if item['item_type'] == 'post' and not row_data.get('cover_image'):
-        row_data['cover_image'] = ''
-    if item['item_type'] == 'post':
-        row_data['cover_position'] = cover_position(row_data)
-    columns = list(row_data)
-    try:
-        db.execute(
-            f"INSERT INTO {config['table']} ({','.join(columns)}) VALUES ({','.join('?' for _ in columns)})",
-            [row_data[column] for column in columns],
-        )
-        if item["item_type"] == "post":
-            for revision in payload.get("__revisions", []):
-                db.execute(
-                    """
-                    INSERT INTO post_revisions
-                    (post_id, title, excerpt, content, created_at, content_format, cover_image, cover_position)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        row_data["id"],
-                        revision.get("title", ""),
-                        revision.get("excerpt", ""),
-                        revision.get("content", ""),
-                        revision.get("created_at", now_iso()),
-                        revision.get('content_format', 'markdown'),
-                        revision.get('cover_image', ''),
-                        cover_position(revision),
-                    ),
-                )
-            prune_post_revisions(db, row_data["id"])
-            restore_post_community(db, row_data["id"], payload.get("__community", {}))
-            if row_data.get("is_featured"):
-                db.execute(
-                    "UPDATE posts SET is_featured = 0 WHERE id != ?", (row_data["id"],)
-                )
-        if item["item_type"] == "project":
-            restore_project_community(db, row_data["id"], payload.get("__community", {}))
-        db.execute("DELETE FROM trash_items WHERE id = ?", (trash_id,))
-        log_admin_action("从回收站恢复", item["item_type"], item["title"])
-        db.commit()
-    except (sqlite3.IntegrityError, sqlite3.OperationalError):
-        db.rollback()
-        flash("恢复失败：原位置已有同名链接或数据结构发生变化。", "error")
-        return redirect(url_for("admin_trash"))
-    flash(f"《{item['title']}》已恢复。", "success")
-    return redirect(url_for("admin_trash"))
-
-
-@app.post("/admin/trash/delete/<int:trash_id>")
-@admin_required
-def admin_trash_delete(trash_id: int):
-    validate_csrf()
-    db = get_db()
-    item = db.execute("SELECT * FROM trash_items WHERE id = ?", (trash_id,)).fetchone()
-    if item is None:
-        abort(404)
-    if item["item_type"] == "media" and not delete_trashed_media_file(
-        json.loads(item["payload"])
-    ):
-        flash("图片文件暂时无法清理，请稍后重试。", "error")
-        return redirect(url_for("admin_trash"))
-    db.execute("DELETE FROM trash_items WHERE id = ?", (trash_id,))
-    log_admin_action("彻底删除", item["item_type"], item["title"])
-    db.commit()
-    flash("内容已彻底删除，无法再恢复。", "success")
-    return redirect(url_for("admin_trash"))
-
-
-@app.post("/admin/trash/empty")
-@admin_required
-def admin_trash_empty():
-    validate_csrf()
-    db = get_db()
-    items = db.execute("SELECT * FROM trash_items ORDER BY id").fetchall()
-    removable: list[int] = []
-    failed = 0
-    for item in items:
-        if item["item_type"] == "media" and not delete_trashed_media_file(
-            json.loads(item["payload"])
-        ):
-            failed += 1
-            continue
-        removable.append(item["id"])
-    if removable:
-        placeholders = ",".join("?" for _ in removable)
-        db.execute(f"DELETE FROM trash_items WHERE id IN ({placeholders})", removable)
-        log_admin_action("清空回收站", "system", "", f"彻底删除 {len(removable)} 项")
-        db.commit()
-    if failed:
-        flash(f"已清理 {len(removable)} 项，{failed} 个图片文件暂时无法删除。", "error")
-    else:
-        flash(f"回收站已清空，共彻底删除 {len(removable)} 项。", "success")
-    return redirect(url_for("admin_trash"))
-
-
 
 
 # Redefine theme integration; public content only.

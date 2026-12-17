@@ -37,7 +37,7 @@
   const candidates = Array.from(document.querySelectorAll(
     '.dashboard-title,.editor-title,.simple-analytics-heading,.stat-grid,.post-table,' +
     '.simple-metrics,.simple-panel,.visitor-directory,.upload-panel,.media-grid,' +
-    '.trash-stats,.trash-list,.settings-form,.editor-form,.login-card'
+    '.settings-form,.editor-form,.login-card'
   ));
   const visible = candidates.filter(node => {
     if (candidates.some(parent => parent !== node && parent.contains(node))) return false;
@@ -91,7 +91,12 @@
   document.addEventListener('submit', event => {
     const form = event.target;
     if (!form.matches('form[data-admin-confirm]')) return;
-    if (approved.has(form)) { approved.delete(form); return; }
+    if (approved.delete(form)) {
+      if (form.hasAttribute('data-permanent-delete')) {
+        form.addEventListener('formdata', e => e.formData.set('confirm_permanent', '1'), {once: true});
+      }
+      return;
+    }
     event.preventDefault();
     if (dialog.open || closing) return;
     pending = {form, submitter: event.submitter};

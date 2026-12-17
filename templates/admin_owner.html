@@ -1,8 +1,9 @@
 {% extends "admin_base.html" %}
 {% block title %}博主账号｜Orange 管理后台{% endblock %}
 {% block body %}
-<main id="admin-content" class="admin-main"><section class="owner-panel">
-<h1>博主账号</h1>
+<main id="admin-content" class="admin-main">
+<div class="dashboard-title"><h1>博主账号</h1></div>
+<section class="owner-panel">
 {% if owner %}
 <p>当前绑定：<strong>{{ owner.nickname }}</strong> <span class="owner-admin-badge">博主</span></p>
 <p>使用此账号在前台点赞、发表评论，评论会显示博主标识。</p>
@@ -19,5 +20,4 @@
 <button class="primary-button" type="submit">{{ '保存新绑定' if owner else '创建或绑定博主账号' }}</button>
 </form></section></main>
 <script>(()=>{const form=document.querySelector('.owner-binding-form');const mode=form.elements.action;const password=form.elements.password;function limits(){const bind=mode.value==='bind';password.maxLength=bind?128:24;password.minLength=bind?1:8;password.required=bind;password.autocomplete=bind?'current-password':'new-password';}mode.addEventListener('change',limits);limits();})();</script>
-<style>.owner-panel{max-width:720px;margin:24px auto;padding:clamp(16px,4vw,32px);border:1px solid var(--line,#c4cbd1);border-radius:16px;background:var(--surface)}.owner-panel h1{font-size:28px;margin-bottom:16px}.owner-panel h2{font-size:20px}.owner-panel p{margin:12px 0;line-height:1.8}.owner-binding-form{display:grid;gap:16px}.owner-binding-form label{display:grid;gap:8px}.owner-binding-form input,.owner-binding-form select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #8494a4;border-radius:8px;color:var(--text);background:var(--surface)}.owner-admin-badge{font-size:12px;padding:3px 8px;border-radius:6px;background:#33759b;color:white}.owner-binding-form option{color:var(--text);background:var(--surface)}.owner-binding-form p{line-height:1.8}</style>
 {% endblock %}

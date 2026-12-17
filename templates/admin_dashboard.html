@@ -1,13 +1,23 @@
 {% extends "admin_base.html" %}
+{% set analytics = request.args.get("view") == "analytics" %}
+{% block head %}
+  {% if not analytics %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin-articles.css', v='20261217-type-3') }}">
+    <script defer src="{{ url_for('static', filename='admin-articles.js', v='20261217-1') }}"></script>
+  {% endif %}
+{% endblock %}
+{% macro icon(name) -%}
+  <svg class="article-icon" aria-hidden="true"><use href="{{ url_for('static', filename='admin-articles.svg', v='20261217-1') }}#{{ name }}"/></svg>
+{%- endmacro %}
 {% block body %}
+{% if analytics %}
 <main class="admin-main" id="admin-content">
-{% if request.args.get("view") == "analytics" %}
 <section class="simple-analytics">
  <header class="simple-analytics-heading"><div><h1>数据统计</h1><p>查看博客最近的访问情况</p></div></header>
- <div class="simple-metrics">
-  <article><span>今日访客</span><strong>{{ visitor_stats.today }}<small>人</small></strong></article>
-  <article><span>今日浏览</span><strong>{{ visitor_stats.today_views }}<small>次</small></strong></article>
-  <article><span>近 7 天访客</span><strong>{{ visitor_stats.seven_days }}<small>人</small></strong></article>
+ <div class="console-metrics">
+   {{ metric('people', '今日访客', visitor_stats.today, '人') }}
+   {{ metric('views', '今日浏览', visitor_stats.today_views, '次') }}
+   {{ metric('trend', '近 7 天访客', visitor_stats.seven_days, '人') }}
  </div>
  <section class="simple-panel"><div class="simple-panel-heading"><h2>近七天访问</h2><span>访客 / 浏览</span></div><div class="simple-trend">
  {% for item in traffic[-7:] %}<div class="simple-trend-row"><time>{{ item.day[5:] }}</time><span class="simple-trend-track"><i style="width:{{ item.view_percent }}%"></i></span><span class="simple-trend-count">{{ item.visitors }} <b>/</b> {{ item.views }}</span></div>{% endfor %}
@@ -16,43 +26,104 @@
  {% for item in popular_articles %}<div><span class="simple-rank">{{ loop.index }}</span><span class="simple-page-label">{{ item.label }}</span><strong>{{ item.views }}<small>次浏览</small></strong></div>{% else %}<p class="simple-no-data">近 30 天暂无文章浏览记录。</p>{% endfor %}
  </div></section>
 </section>
-{% else %}  <div class="dashboard-title"><div><p>CONTENT</p><h1>文章管理</h1></div><a class="primary-button" href="{{ url_for('admin_new') }}">＋ 新建文章</a></div>
-  <section class="stat-grid" aria-label="内容概览">
-    <article><span>全部文章</span><strong>{{ stats.total }}</strong></article>
-    <article><span>已发布</span><strong>{{ stats.published or 0 }}</strong></article>
-    <article><span>草稿</span><strong>{{ stats.drafts or 0 }}</strong></article>
-    <article><span>累计阅读</span><strong>{{ stats.views }}</strong></article>
+</main>
+{% else %}
+<main class="article-manager" id="admin-content">
+  <header class="article-heading">
+    <h1>文章管理</h1>
+    <a class="article-create" href="{{ url_for('admin_new') }}">{{ icon('plus') }}新建文章</a>
+  </header>
+  <section class="console-metrics article-metrics" aria-label="内容概览">
+    {{ metric('total', '全部文章', stats.total) }}
+    {{ metric('published', '已发布', stats.published) }}
+    {{ metric('draft', '草稿', stats.drafts) }}
+    {{ metric('views', '累计阅读', stats.views) }}
   </section>
-  <form class="admin-filters" method="get">
-    <input name="q" value="{{ query }}" placeholder="搜索标题或分类">
-    <select name="status"><option value="">全部状态</option><option value="published" {% if status_filter == 'published' %}selected{% endif %}>已发布</option><option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>草稿</option></select>
-    <button type="submit">筛选</button>{% if query or status_filter %}<a href="{{ url_for('admin_dashboard') }}">清除</a>{% endif %}
-  </form>
-  {% if posts %}
-  <form id="bulk-post-form" method="post" action="{{ url_for('admin_posts_bulk_delete') }}" data-bulk-delete data-item-label="篇文章">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  </form>
-  <div class="bulk-toolbar" data-bulk-toolbar="bulk-post-form">
-    <label class="bulk-select-all"><input type="checkbox" data-select-all><span>全选当前列表</span></label>
-    <span class="bulk-count" aria-live="polite">已选择 0 项</span>
-    <button class="bulk-delete-button" type="submit" form="bulk-post-form" data-bulk-submit disabled>批量删除</button>
-  </div>
-  {% endif %}
-  <div class="post-table">
+
+  <section class="article-list" aria-label="文章列表">
+    <div class="article-tools">
+      <nav class="article-tabs" aria-label="按发布状态筛选">
+        {% for value, label, count in [('', '全部', stats.total), ('published', '已发布', stats.published), ('draft', '草稿', stats.drafts)] %}
+        <a href="{{ url_for('admin_dashboard', q=query or none, status=value or none) }}"
+           {% if status_filter == value %}aria-current="page"{% endif %}>
+          {{ label }}{% if not query %}<span>{{ count or 0 }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </nav>
+      <form class="article-search" method="get" role="search">
+        {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+        <button type="submit" aria-label="搜索">{{ icon('search') }}</button>
+        <input name="q" value="{{ query }}" placeholder="搜索标题或分类" aria-label="搜索标题或分类">
+        {% if query %}<a href="{{ url_for('admin_dashboard', status=status_filter or none) }}" aria-label="清除搜索">{{ icon('close') }}</a>{% endif %}
+      </form>
+    </div>
+    {% if posts %}
+    <form id="bulk-post-form" method="post" action="{{ url_for('admin_posts_bulk_delete') }}" data-bulk-delete data-item-label="篇文章" data-admin-confirm data-permanent-delete data-confirm-message="文章及其历史版本、评论和点赞将一并删除，此操作无法撤销。" data-confirm-label="永久删除">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    </form>
+    <div class="article-columns" data-bulk-toolbar="bulk-post-form">
+      <label class="article-check" title="全选当前列表"><input type="checkbox" data-select-all aria-label="全选当前列表"></label>
+      <div class="column-names">
+        <span>文章标题</span><span>分类</span><span>状态</span><span>阅读量</span><span>首次发布</span><span>操作</span>
+      </div>
+      <span class="mobile-select">全选</span>
+      <span class="result-count">共 {{ posts|length }} 篇</span>
+      <span class="bulk-count" aria-live="polite"></span>
+      <button type="submit" form="bulk-post-form" data-bulk-submit disabled>{{ icon('trash') }}批量删除</button>
+    </div>
+    {% endif %}
     {% for post in posts %}
-    <article class="admin-post">
-      <label class="select-control" title="选择《{{ post.title }}》"><input type="checkbox" name="selected_ids" value="{{ post.id }}" form="bulk-post-form" data-bulk-item><span class="sr-only">选择《{{ post.title }}》</span></label>
-      <div class="status {{ post.status }}">{{ '已发布' if post.status == 'published' else '草稿' }}</div>
-      <div class="admin-post-copy"><div>{% if post.is_featured %}<span class="featured-badge">精选</span>{% endif %}<span>{{ post.category }}</span></div><h2>{{ post.title }}</h2><p>/posts/{{ post.slug }} · 更新于 {{ post.updated_at|date_zh }} · {{ post.views }} 次阅读</p></div>
-      <div class="post-actions">
-        {% if post.status == 'published' %}<a href="{{ url_for('post_detail', slug=post.slug) }}" target="_blank">查看</a>{% endif %}
-        <a href="{{ url_for('admin_edit', post_id=post.id) }}">编辑</a>
-        <a href="{{ url_for('admin_revisions', post_id=post.id) }}">历史</a>
-        <form method="post" action="{{ url_for('admin_toggle', post_id=post.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>{{ '转为草稿' if post.status == 'published' else '发布' }}</button></form>
-        <form method="post" action="{{ url_for('admin_delete', post_id=post.id) }}" onsubmit="return confirm('确定把这篇文章移入回收站吗？之后可以恢复。')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger">删除</button></form>
+    {% set published = post.status == 'published' %}
+    <article class="article-row">
+      <label class="article-check"><input type="checkbox" name="selected_ids" value="{{ post.id }}" form="bulk-post-form" data-bulk-item aria-label="选择《{{ post.title }}》"></label>
+      <div class="article-name">
+        <h2>{% if post.is_featured %}<span class="article-featured">精选</span>{% endif %}<a href="{{ url_for('admin_edit', post_id=post.id) }}">{{ post.title }}</a></h2>
+        <div class="article-path" title="/posts/{{ post.slug }}">/posts/{{ post.slug }}</div>
+      </div>
+      <div class="article-category">{{ post.category or '未分类' }}</div>
+      <div class="article-state {{ post.status }}">{{ '已发布' if published else '草稿' }}</div>
+      <div class="article-views">{{ icon('eye') }}{{ '{:,}'.format(post.views or 0) }}<span class="sr-only"> 次阅读</span></div>
+      {% if post.published_at %}
+      <time class="article-date" datetime="{{ post.published_at }}" aria-label="首次发布于 {{ post.published_at|date_zh }}">{{ post.published_at|date_zh }}</time>
+      {% else %}
+      <span class="article-date">未发布</span>
+      {% endif %}
+      <div class="article-actions">
+        <a href="{{ url_for('admin_edit', post_id=post.id) }}" title="编辑" aria-label="编辑《{{ post.title }}》">{{ icon('edit') }}</a>
+        {% if published %}
+        <a href="{{ url_for('post_detail', slug=post.slug) }}" target="_blank" rel="noopener" title="查看" aria-label="查看《{{ post.title }}》">{{ icon('external') }}</a>
+        {% else %}
+        <form method="post" action="{{ url_for('admin_toggle', post_id=post.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="article-publish" type="submit">发布</button>
+        </form>
+        {% endif %}
+        <details class="article-more" name="article-actions">
+          <summary title="更多操作" aria-label="《{{ post.title }}》的更多操作">{{ icon('more') }}</summary>
+          <div>
+            <a href="{{ url_for('admin_revisions', post_id=post.id) }}">{{ icon('history') }}历史版本</a>
+            {% if published %}
+            <form method="post" action="{{ url_for('admin_toggle', post_id=post.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit">{{ icon('file') }}转为草稿</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('admin_delete', post_id=post.id) }}" data-admin-confirm data-permanent-delete data-confirm-message="文章及其历史版本、评论和点赞将一并删除，此操作无法撤销。" data-confirm-label="永久删除" data-confirm-title="永久删除文章？" data-confirm-item="{{ post.title }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit">{{ icon('trash') }}删除</button>
+            </form>
+          </div>
+        </details>
       </div>
     </article>
-    {% else %}<div class="empty-state">没有符合条件的文章。</div>{% endfor %}
-  </div>
-{% endif %}</main>
+    {% else %}
+    <div class="article-empty">
+      {{ icon('file') }}
+      {% if query or status_filter %}没有符合条件的文章。<a href="{{ url_for('admin_dashboard') }}">清除筛选</a>
+      {% else %}还没有文章。<a href="{{ url_for('admin_new') }}">写第一篇文章</a>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+</main>
+{% endif %}
 {% endblock %}

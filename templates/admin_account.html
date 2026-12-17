@@ -1,11 +1,13 @@
 {% extends "admin_base.html" %}
 {% block title %}管理 {{ user.nickname }}｜Orange 管理后台{% endblock %}
-{% block body %}
+{% block head %}
 <link rel="stylesheet" href="/static/accounts.css?v=20261019-owner-yellow-v1">
+{% endblock %}
+{% block body %}
 {% macro action_fields(action) %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ action }}">{% endmacro %}
 <main class="admin-main accounts-main" id="admin-content">
-<div class="editor-title"><div><p>READER ACCOUNT · ID {{ user.id }}</p><h1>{{ user.nickname }} {% if is_owner %}<span class="account-badge is-owner">博主</span>{% elif user.custom_title %}<span class="account-badge">{{ user.custom_title }}</span>{% endif %}</h1></div><a href="{{ url_for('admin_accounts') }}">返回账户列表</a></div>
-<p class="accounts-muted">注册于 {{ user.created_at|date_time_zh }}（北京时间） · 状态：{{ '已停用' if user.disabled_at else '正常' }}</p>
+<div class="editor-title"><div><h1>{{ user.nickname }} {% if is_owner %}<span class="account-badge is-owner">博主</span>{% elif user.custom_title %}<span class="account-badge">{{ user.custom_title }}</span>{% endif %}</h1></div><a href="{{ url_for('admin_accounts') }}">返回账户列表</a></div>
+<p class="accounts-muted">ID {{ user.id }} · 注册于 {{ user.created_at|date_time_zh }}（北京时间） · 状态：{{ '已停用' if user.disabled_at else '正常' }}</p>
 {% if error %}<p class="accounts-error" role="alert">{{ error }}</p>{% endif %}
 <div class="account-panels">
 <section class="account-panel"><h2>用户头衔</h2>{% if is_owner %}<p>当前账号使用“博主”系统头衔。</p>{% else %}<p>头衔显示在评论和回复的昵称旁，已有评论同步更新。最多 12 个字符，留空保存可清除。</p><form method="post">{{ action_fields('title') }}<label>头衔<input name="custom_title" maxlength="12" value="{{ request.form.get('custom_title',user.custom_title) if request.form.get('action')=='title' else user.custom_title }}" placeholder="例如：热心读者" autocomplete="off"></label><button class="primary-button">保存头衔</button></form>{% endif %}</section>

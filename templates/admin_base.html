@@ -1,3 +1,9 @@
+{% macro metric(icon, label, value, unit='') -%}
+  <article>
+    <div>{{ label }}<strong>{{ '{:,}'.format(value or 0) }}{% if unit %}<small>{{ unit }}</small>{% endif %}</strong></div>
+    <svg aria-hidden="true"><use href="{{ url_for('static', filename='admin-metrics.svg', v='20261217-1') }}#{{ icon }}"/></svg>
+  </article>
+{%- endmacro %}
 <!doctype html>
 
 <html lang="zh-CN">
@@ -18,7 +24,13 @@
 
   <link rel="stylesheet" href="{{ url_for('static', filename='admin.css', v='20261122-project-stack-v1') }}">
 
-<link rel="stylesheet" href="/static/admin-redesign.css?v=20261117-cover-position-v1"><link rel="stylesheet" href="/static/game-chat-nav.css?v=20261028-2"><script>try{document.documentElement.dataset.adminTheme=localStorage.getItem('orange-theme')==='dark'?'dark':'light'}catch{}</script>{% block head %}{% endblock %}</head>
+<link rel="stylesheet" href="/static/admin-redesign.css?v=20261117-cover-position-v1"><link rel="stylesheet" href="/static/game-chat-nav.css?v=20261028-2"><script>try{document.documentElement.dataset.adminTheme=localStorage.getItem('orange-theme')==='dark'?'dark':'light'}catch{}</script>
+  {% block head %}{% endblock %}
+  {% if request.endpoint not in ['admin_login', 'admin_ticket_login'] %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin-console.css', v='20261217-type-3') }}">
+    <script defer src="{{ url_for('static', filename='admin-console.js', v='20261217-1') }}"></script>
+  {% endif %}
+</head>
 
 <body class="admin-page admin-page-{{ request.endpoint or 'unknown' }}">
 
@@ -45,9 +57,7 @@
 
         <a href="{{ url_for('admin_study_notes') }}" {% if request.endpoint == 'admin_study_notes' %}aria-current="page"{% endif %}><svg class="admin-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M10 8h6M10 12h6"/></svg><span>笔记</span></a>
 
-        <a href="{{ url_for('admin_trash') }}" {% if request.endpoint and request.endpoint.startswith('admin_trash') %}aria-current="page"{% endif %}><svg class="admin-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7M14 10v7"/></svg><span>回收站</span></a>
-
-        <a href="{{ url_for('admin_settings') }}" {% if request.endpoint == 'admin_settings' %}aria-current="page"{% endif %}><svg class="admin-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="9" r="2.5"/><path d="M8 17a4 4 0 0 1 8 0"/></svg><span>资料</span></a>
+        <a class="admin-nav-section" href="{{ url_for('admin_settings') }}" {% if request.endpoint == 'admin_settings' %}aria-current="page"{% endif %}><svg class="admin-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="9" r="2.5"/><path d="M8 17a4 4 0 0 1 8 0"/></svg><span>资料</span></a>
 
         <a href="{{ url_for('admin_owner') }}" {% if request.endpoint == 'admin_owner' %}aria-current="page"{% endif %}><svg class="admin-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3M17 3l1-2 1 2 2 1-2 1-1 2-1-2-2-1z"/></svg><span>博主账号</span></a>
 
@@ -87,11 +97,11 @@
 
   <div class="admin-toast" role="status" aria-live="polite" data-admin-toast></div>
 
-  <script defer src="{{ url_for('static', filename='admin.js', v='20261122-post-editor-v2') }}"></script>
+  <script defer src="{{ url_for('static', filename='admin.js', v='20261217-delete-1') }}"></script>
 
 <script defer src="/static/editor-images.js?v=20261104-scroll-stable"></script>
 
-<script defer src="/static/admin-redesign.js?v=20261019-latex-articles"></script><script defer src="/static/comment-notifications.js?v=20261019-1"></script>{% block scripts %}{% endblock %}</body>
+<script defer src="/static/admin-redesign.js?v=20261217-delete-1"></script><script defer src="/static/comment-notifications.js?v=20261019-1"></script>{% block scripts %}{% endblock %}</body>
 
 </html>
 

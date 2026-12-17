@@ -1,0 +1,461 @@
+@font-face {
+  font-family: "Orange UI Rounded";
+  src: url("./fonts/admin-rounded/ui-cn.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+/* Shared navigation and workspace for the signed-in admin pages. */
+body.admin-page {
+  --font-ui: "Chillax-Variable", "Orange UI Rounded", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  font-family: var(--font-ui);
+  font-weight: 450;
+  --bg: #f6f7f9;
+  --surface: #fff;
+  --surface2: #f6f7fa;
+  --text: #202637;
+  --secondary: #4e586b;
+  --muted: #697487;
+  --line: #e7e9ee;
+  --control: #dce0e7;
+  --orange: #be4b10;
+  --accent: #ed6a24;
+  --action: #d9520c;
+  --tint: #fff1e6;
+  --success: #127b58;
+  --positive: #e6f8f0;
+  --danger: #c84045;
+  --focus-ring: 0 0 0 3px #ed6a2429;
+  --panel-shadow: 0 2px 5px #222e4603, 0 4px 14px #222e4603;
+  --admin-shadow: var(--panel-shadow);
+  --sidebar: 222px;
+  font-size: 16px;
+  line-height: 1.5;
+  background: var(--bg);
+}
+html[data-admin-theme=dark] body.admin-page {
+  --bg: #14171e;
+  --accent: #ff965c;
+  --surface: #1d212b;
+  --surface2: #252a36;
+  --text: #f1f2f7;
+  --secondary: #c1c9d8;
+  --muted: #a3aec2;
+  --line: #303643;
+  --control: #434c60;
+  --orange: #ffa76a;
+  --tint: #412e25;
+  --success: #68dcb2;
+  --positive: #183c34;
+  --danger: #ff8e93;
+}
+body.admin-page::before { content: none }
+.admin-page .admin-shell { padding-left: var(--sidebar) }
+html:root body.admin-page .admin-header {
+  width: var(--sidebar);
+  padding: 28px 16px 18px;
+  gap: 26px;
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.admin-brand { padding: 0 9px; gap: 10px }
+.admin-page .admin-brand img { width: 40px; height: 40px; border-radius: 12px }
+.admin-page .admin-brand .admin-brand-name { font-size: 20px; font-weight: 600 }
+.admin-page .admin-brand .admin-brand-name,
+.admin-page .game-chat-admin,
+.admin-page .admin-nav .game-nav summary { font-family: var(--font-ui) }
+.admin-page .admin-nav { gap: 4px; font-size: 17px }
+body.admin-page .admin-nav :is(a, .game-nav summary) {
+  display: flex; gap: 13px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  color: var(--secondary);
+  font-size: inherit;
+}
+.admin-nav .admin-menu-icon { width: 19px; height: 19px; flex-basis: 19px }
+body.admin-page .admin-nav :is(a, summary):hover { background: var(--surface2); color: var(--text) }
+body.admin-page .admin-nav a[aria-current=page] { background: var(--tint); color: var(--orange) }
+.admin-sidebar-footer { border-top: 1px solid var(--line); padding-top: 14px; gap: 5px }
+.admin-page .admin-sidebar-footer button {
+  border: 0;
+  background: transparent;
+  padding: 10px 15px;
+  min-height: 40px;
+  font-size: 16px;
+  color: var(--secondary);
+}
+.admin-page .admin-sidebar-footer button:hover { background: var(--surface2); color: var(--orange) }
+@media (min-width: 761px) {
+  .admin-nav > a.admin-nav-section { margin-top: 24px }
+  .admin-nav > a.admin-nav-section::before {
+    content: "";
+    display: block;
+    position: absolute;
+    height: 1px;
+    background: var(--line);
+    inset: -15px 8px auto;
+    width: auto;
+  }
+  .admin-sidebar-footer { display: flex; flex-direction: column-reverse }
+  .admin-page .admin-sidebar-footer .admin-theme-button { background: var(--surface2) }
+}
+@media (max-width: 1250px) {
+  body.admin-page { --sidebar: 198px }
+  body.admin-page .admin-nav > a { padding-inline: 10px; gap: 10px }
+  .admin-brand { padding: 0 4px }
+  .admin-page .admin-brand .admin-brand-name { font-size: 18px }
+}
+@media (max-width: 760px) {
+  body.admin-page { --sidebar: 0px }
+  html:root body.admin-page .admin-header:not(.writer-menu-open) {
+    width: 100%;
+    padding: 12px 14px 8px;
+    gap: 10px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+  .admin-brand { gap: 7px; padding: 0 }
+  .admin-page .admin-brand img { width: 32px; height: 32px; border-radius: 9px }
+  .admin-page .admin-brand .admin-brand-name { font-size: 17px }
+  .admin-page .admin-nav { grid-column: 1/-1; grid-row: 2; font-size: 16px; scrollbar-width: none; padding: 0 14px 0 0; mask-image: linear-gradient(to right, black calc(100% - 18px), transparent) }
+  body.admin-page .admin-nav :is(a, .game-nav summary) { gap: 5px; padding: 8px 9px }
+  .admin-nav .admin-menu-icon { width: 16px; height: 16px; flex-basis: 16px }
+  .admin-sidebar-footer { display: flex; justify-content: flex-end; padding: 0; border: 0; gap: 0 }
+  .admin-page .admin-sidebar-footer button { font-size: 14px; width: auto; padding: 5px 7px; min-height: 32px; gap: 4px; white-space: nowrap }
+  .admin-sidebar-footer .admin-menu-icon { width: 15px; height: 15px; flex-basis: 15px }
+}
+@media (max-width: 365px) {
+  .admin-page .admin-brand .admin-brand-name { font-size: 15px }
+  .admin-page .admin-sidebar-footer button { padding-inline: 4px; font-size: 12px }
+}
+
+/* Shared page geometry and controls. */
+body.admin-page .admin-shell > :is(.admin-main, .editor-main) {
+  --panel-padding: 24px;
+  --spacing: 24px;
+  max-width: 1700px;
+  padding: clamp(28px, 2.6vw, 56px) clamp(28px, 3.6vw, 70px) 70px;
+  font-variant-numeric: tabular-nums;
+}
+.admin-page main :is(.editor-title,.dashboard-title,.gc-heading) {
+  margin: 0 0 var(--spacing);
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.admin-page main :is(.editor-title,.dashboard-title,.gc-heading,.simple-analytics-heading) h1,
+.admin-page .accounts-main > h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.admin-page :is(.dashboard-title,.editor-title) > div > p:first-child:has(+ h1),
+.admin-page .gc-eyebrow { display: none }
+
+.admin-page main :is(.gc-heading,.simple-analytics-heading,.dashboard-title) h1 + :is(p,span) { margin-top: 6px }
+.admin-page :is(.admin-main,.editor-main) :is(p,span,small,time,em) { font-size: inherit; line-height: inherit }
+.admin-page :is(.admin-main,.editor-main) :is(p,small) { line-height: 1.65 }
+.admin-page :is(.admin-main,.editor-main) :is(.accounts-muted,.revision-policy,label small,.visitor-scope,.gc-heading p,.gc-card p,.lw-intro) {
+  color: var(--muted); font-size: 16px; font-weight: 400;
+}
+.admin-page main :is(.dashboard-title,.editor-title) > div { min-width: 0 }
+.admin-page main :is(.dashboard-title,.editor-title) > div:last-child:not(:first-child) { gap: 12px }
+.admin-page main :is(.dashboard-title,.editor-title) a:not(.primary-button,.secondary-button),
+.admin-page main .moderation-actions a, .accounts-main > p a { color: var(--orange); font-size: 16px }
+.admin-page :is(.admin-main,.editor-main) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=hidden],[type=range],.content-editor,[name=title][required]) {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--control);
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.admin-page main :is(label,.editor-side label) { font-size: 16px; color: var(--secondary) }
+.admin-page main :is(input,textarea)::placeholder { color: var(--muted) }
+.admin-page main input[type=checkbox] { accent-color: var(--accent) }
+.admin-page main :is(input,textarea,select):focus-visible { border-color: var(--accent); box-shadow: var(--focus-ring) }
+.admin-page main :is(.primary-button,.secondary-button,.visitor-directory-search button,.gc-primary) {
+  min-height: 40px;
+  align-items: center;
+  padding: 9px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  border-radius: 9px;
+}
+.admin-page main :is(.primary-button,.visitor-directory-search button,.gc-primary) {
+  color: white; background: var(--action); border-color: var(--action);
+  box-shadow: 0 3px 7px #dd571b22;
+}
+.admin-page main :is(.primary-button,.visitor-directory-search button,.gc-primary):hover { background: #bf4405; filter: none }
+.admin-page main .secondary-button,
+.admin-page main .moderation-actions button { color: var(--secondary); background: var(--surface); border-color: var(--control) }
+.admin-page main .secondary-button:hover,
+.admin-page main .moderation-actions button:hover { color: var(--orange); border-color: var(--accent); background: var(--tint) }
+.admin-page main :is(.bulk-delete-button,.moderation-actions [value=delete]) {
+  color: var(--danger); background: color-mix(in srgb,var(--danger) 6%,var(--surface));
+  border: 1px solid color-mix(in srgb,var(--danger) 30%,var(--surface));
+}
+.admin-page main :is(.bulk-delete-button,.moderation-actions [value=delete]):hover { border-color: var(--danger) }
+.admin-page main :is(.module-panel,.settings-form > section,.accounts-list,.account-panel,.admin-content-card,.owner-panel,.study-upload,.simple-panel,.visitor-directory,.moderation-rules,.gc-card,.revision-list .empty-state) {
+  background: var(--surface);
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  box-shadow: var(--panel-shadow);
+  min-width: 0;
+}
+.admin-page main :is(.module-panel,.settings-form > section,.account-panel,.admin-content-card,.owner-panel,.study-upload,.simple-panel,.moderation-rules,.gc-card) {
+  padding: var(--panel-padding);
+}
+.admin-page main :is(.module-panel,.settings-form,.account-panel,.admin-content-card,.owner-panel,.study-upload,.simple-panel,.gc-card,.visitor-directory) h2 {
+  font-size: 20px; font-weight: 600; line-height: 1.5; color: var(--text);
+}
+.admin-page main :is(.console-metrics,.gc-stats) {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 18px;
+  margin: 0 0 var(--spacing);
+  background: transparent;
+  border: 0;
+  overflow: visible;
+  box-shadow: none;
+}
+.admin-page main :is(.gc-stats,.article-metrics) { grid-template-columns: repeat(4,minmax(0,1fr)) }
+.admin-page main :is(.console-metrics,.gc-stats) > * {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 21px var(--panel-padding);
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--panel-shadow);
+  font-size: 16px;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.admin-page main :is(.console-metrics,.gc-stats) strong {
+  display: block;
+  margin: 0;
+  font-size: 32px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--text);
+}
+.admin-page main :is(.console-metrics,.gc-stats) small { color: var(--muted); font-size: 15px; font-weight: 400 }
+.admin-page main .console-metrics small { margin-left: 6px }
+
+main .console-metrics { --spacing: 24px; --panel-padding: clamp(18px,1.7vw,32px) }
+.admin-page main .console-metrics article { container-type: inline-size; flex-direction: row; justify-content: space-between; align-items: center; min-width: 0 }
+.admin-page main .console-metrics strong { margin-top: 10px }
+.console-metrics svg { width: min(35%, max(0px, 100cqi - 79px)); max-width: 94px; height: auto; aspect-ratio: 5 / 4; fill: none; stroke-linecap: round; stroke-linejoin: round; flex: none }
+@media (max-width: 1020px) {
+  .console-metrics svg { max-width: 58px }
+  .admin-page main .article-metrics > article { padding-inline: 12px }
+  .admin-page main .console-metrics strong { margin-top: 4px }
+  @container (max-width: 110px) { .console-metrics svg { display: none } }
+}
+@media (max-width: 760px) {
+  main .console-metrics { --spacing: 16px }
+}
+@media (max-width: 620px) {
+  .admin-page main .article-metrics { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .console-metrics:not(.article-metrics) svg { display: none }
+}
+
+/* Analytics and visitors. */
+.simple-analytics { max-width: none; gap: var(--spacing); grid-template-columns: minmax(0,1fr) }
+.simple-analytics-heading, .admin-page main .simple-analytics .console-metrics { margin: 0 }
+.simple-analytics-heading p { margin: 0 }
+.simple-trend-track i { background: var(--accent) }
+.simple-panel-heading { margin-bottom: 20px }
+.admin-page main .simple-panel-heading > span { font-size: 15px }
+.admin-page main .simple-popular small { margin-left: 6px; font-size: 15px }
+.admin-page main .simple-rank { color: var(--orange); font-weight: 600 }
+.admin-page main .visitor-directory { padding: 0 var(--panel-padding) }
+.visitor-directory-toolbar { min-height: 74px; padding: 16px 0 }
+.visitor-directory-head {
+  background: var(--surface2);
+  padding: 12px var(--panel-padding);
+  margin-inline: calc(-1 * var(--panel-padding));
+}
+.admin-page main .visitor-directory-head span { font-size: 15px; color: var(--secondary) }
+.visitor-directory-search button { min-height: 40px }
+.admin-page main .visitor-entry-count small { font-size: 14px }
+
+/* Projects, site profile and notes. */
+.project-actions { display: flex; flex-wrap: wrap; align-items: center }
+.admin-page .project-actions .secondary-button { width: auto }
+.admin-page main .bulk-toolbar { min-height: 50px; padding: 8px 18px; gap: 12px; border-radius: 12px; box-shadow: none; background: var(--surface) }
+.admin-page main .bulk-toolbar.has-selection { background: var(--tint); border-color: var(--accent) }
+.admin-page main .bulk-toolbar:not(.has-selection) :is(.bulk-count,.bulk-delete-button) { display: none }
+.admin-page main .bulk-toolbar .bulk-count { order: 0; width: auto; font-size: 15px; color: var(--orange) }
+.admin-page main :is(.bulk-select-all,.select-control) input { width: 16px; height: 16px }
+.admin-page main .card-select { background: transparent; border: none; top: 16px; right: 16px }
+.admin-page main .admin-card-grid { gap: 18px; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)) }
+.admin-page main .admin-content-card { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-wrap: anywhere }
+.admin-page main .admin-content-card:has(input:checked) { border-color: var(--accent) }
+.admin-page main .admin-content-card :is(p,h2,.mini-stack) { margin: 0 }
+.admin-page main .admin-content-card p { font-size: 15px; color: var(--muted) }
+.admin-page main .admin-content-card h2 { font-size: 21px }
+.admin-page main .admin-content-card .post-actions { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line) }
+.admin-page main .post-actions { color: var(--secondary); font-size: 16px; flex-wrap: wrap }
+.admin-page main .post-actions :is(button,a):hover { color: var(--orange) }
+.admin-page main .status { background: var(--surface2); color: var(--secondary); font-size: 14px; border-radius: 16px; padding: 4px 10px }
+.admin-page main .status.published { background: var(--positive); color: var(--success) }
+.admin-page main .mini-stack span { color: var(--secondary); background: var(--surface2); border: none; border-radius: 6px; padding: 4px 9px; font-size: 14px }
+.admin-page main .settings-form { gap: 18px }
+.admin-page main .settings-form > section { grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 32px }
+.admin-page main .settings-form > section > div:first-child > p { font: inherit; margin: 4px 0; color: var(--muted) }
+.admin-page main .settings-form > section > div:first-child > p:first-child { font-size: 15px; margin: 0 0 6px; color: var(--orange) }
+.settings-fields { gap: 16px; min-width: 0 }
+.study-library { display: grid; gap: var(--spacing); grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start }
+.admin-page .study-library .dashboard-title { grid-column: 1/-1; margin: 0 }
+.study-upload section { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr) }
+.study-upload :is(h2,p), .study-library .published-study-notes { margin: 0 }
+.study-upload p, .published-study-notes p, .owner-panel p, .accounts-main > p { color: var(--muted) }
+.study-upload button, .owner-binding-form button, .moderation-rules button { justify-self: start }
+.study-upload input::file-selector-button { border: 0; border-radius: 5px; background: var(--tint); color: var(--orange); padding: 5px 10px; margin-right: 12px; cursor: pointer }
+.admin-page main .published-study-note-meta { font-size: 15px }
+
+
+/* Identity, reader accounts and comment moderation. */
+.owner-panel { max-width: 840px }
+.owner-panel p { margin: 0 0 16px }
+.owner-panel hr { border: 0; border-top: 1px solid var(--line) }
+.owner-binding-form { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr) }
+.owner-binding-form p { margin: 0 }
+.owner-binding-form label { display: grid; gap: 8px }
+.admin-page main .owner-admin-badge,
+.admin-page main .account-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 14px; background: var(--tint); color: var(--orange) }
+.admin-page main :is(.owner-admin-badge,.account-badge.is-owner) { background: #facc15; color: #422006 }
+.accounts-main .accounts-search { margin: 0 0 12px }
+.admin-page .accounts-main .account-empty { margin: 0; color: var(--muted) }
+.accounts-main .account-row { padding: 18px var(--panel-padding) }
+.admin-page .account-summary h2 { font-size: 18px }
+.admin-page main .account-summary p { font-size: 15px }
+.admin-page .account-avatar { background: var(--tint) }
+.moderation-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px }
+.moderation-filters nav { display: flex; padding: 4px; background: var(--surface); border-radius: 11px; border: 1px solid var(--line) }
+.moderation-filters a { padding: 8px 15px; color: var(--secondary); border-radius: 8px }
+.moderation-filters a:hover { color: var(--orange) }
+.moderation-filters a[aria-current] { color: var(--orange); background: var(--tint); font-weight: 600 }
+.moderation-card { padding: var(--panel-padding); border-color: var(--line) }
+.moderation-card:last-child { border-bottom: 0 }
+.moderation-card h2 { margin: 0; overflow-wrap: anywhere }
+.admin-page main .moderation-card h2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.admin-page main .moderation-card h2 label { color: var(--text); font-weight: 600; font-size: 17px }
+.admin-page main .moderation-card h2 small { color: var(--muted); font-size: 15px }
+.admin-page main .moderation-card p { color: var(--secondary); margin-block: 9px }
+.admin-page main .moderation-card .moderation-content { background: var(--surface2); color: var(--text); margin: 14px 0 }
+.moderation-card .moderation-actions { margin-bottom: 0 }
+.moderation-rules { gap: 10px; grid-template-columns: minmax(0,1fr) }
+.moderation-rules textarea { margin-bottom: 10px }
+
+/* Game tools and editor navigation. */
+body.admin-page .admin-nav .game-nav a { font-size: 16px; margin: 3px 0 0 22px; padding: 9px 11px; border: 0 }
+.admin-page .game-nav[open] summary { background: var(--surface2); color: var(--text) }
+.game-chat-admin .gc-card :is(button,.gc-button,label,td,th) { font-size: 15px }
+.game-chat-admin .gc-card th { background: var(--surface2); color: var(--secondary) }
+.game-chat-admin .gc-card-heading, .gc-pager { flex-wrap: wrap }
+.game-chat-admin .gc-workspace { min-width: 0 }
+.game-chat-admin .gc-card table { border-color: var(--line) }
+.game-chat-admin .gc-card .gc-badge { font-size: 14px }
+.game-chat-admin .gc-service { max-width: 100%; white-space: normal }
+.admin-page main .gc-stats small { overflow-wrap: anywhere }
+body.admin-page:has(.writer) { --wash: var(--surface2) }
+.admin-page .writer .writer-bar :is(button,a), .admin-page .writer .writer-tabs button { font-size: 16px }
+.admin-page .writer :is(.writer-stats,.writer-tools button,.writer-backup p) { font-size: 15px }
+.admin-page .writer .writer-bar button.save-button { background: var(--action) }
+.admin-page .editor-title .form-state[data-state=saved] { color: var(--success); background: var(--positive); border-color: transparent; font-size: 15px }
+.admin-page .editor-title .form-state[data-state=saved]::before { background: currentColor }
+.admin-page .admin-card-status { font-size: 15px }
+.admin-page main .admin-card-status span:last-child { font-size: 15px }
+.admin-page main .admin-content-card .mini-stack { padding-bottom: 6px }
+
+
+
+
+@media (min-width: 761px) {
+  body.admin-page.admin-page-latex_workbench\.editor { --sidebar: 70px }
+  html:root body.admin-page-latex_workbench\.editor .admin-header { padding: 20px 10px }
+  .admin-page-latex_workbench\.editor .admin-sidebar-footer .admin-theme-button { font-size: 0 }
+  .admin-page-latex_workbench\.editor .admin-nav .game-nav summary { padding: 10px; justify-content: center }
+  .admin-page-latex_workbench\.editor .game-nav summary span { display: none }
+  body.admin-page-latex_workbench\.editor .admin-nav .game-nav a { margin: 0; padding: 6px; white-space: normal; font-size: 12px }
+}
+@media (max-width: 1250px) {
+  body.admin-page .admin-shell > :is(.admin-main,.editor-main) { padding: 28px 24px 60px; --spacing: 20px; --panel-padding: 18px }
+  .admin-page main :is(.console-metrics,.gc-stats) { gap: 12px }
+  .admin-page main :is(.console-metrics,.gc-stats) strong { font-size: 28px }
+  .game-chat-admin .gc-workspace { grid-template-columns: minmax(0,1fr) }
+  .game-chat-admin .gc-detail { position: static; max-height: none }
+}
+@media (max-width: 1020px) {
+  .study-library { grid-template-columns: minmax(0,1fr) }
+  .admin-page main .settings-form > section { grid-template-columns: minmax(0,1fr); gap: 16px }
+  .admin-page main .gc-stats { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .admin-page main :is(.console-metrics,.gc-stats) > * { padding: 15px; gap: 6px }
+  .admin-page main :is(.console-metrics,.gc-stats) strong { font-size: 25px }
+}
+@media (max-width: 940px) {
+  html:root body.admin-page:has(.writer) .admin-header:not(.writer-menu-open) { display: none }
+  html:root body.admin-page .admin-header.writer-menu-open { width: 225px; padding: 12px; gap: 12px }
+  .writer-menu-open .game-nav { flex: none }
+  .writer-menu-open .admin-nav { mask-image: none }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  body.admin-page .admin-shell > :is(.admin-main,.editor-main) { padding-inline: 16px }
+  .admin-page main .visitor-directory-head,.admin-page main .visitor-entry { gap: 10px }
+  .admin-page .editor-grid { grid-template-columns: minmax(0,1fr) }
+}
+@media (max-width: 760px) {
+  body.admin-page .admin-shell > :is(.admin-main,.editor-main) { padding: 20px 14px 48px; --spacing: 16px; --panel-padding: 16px }
+  .admin-header:not(.writer-menu-open) .game-nav { flex: 0 0 auto; display: flex; align-items: center; gap: 4px }
+  .admin-header:not(.writer-menu-open) .game-nav::details-content { display: flex; gap: 4px }
+  .admin-header:not(.writer-menu-open) .game-nav:not([open])::details-content { display: none }
+  body.admin-page .admin-header:not(.writer-menu-open) .admin-nav .game-nav a { margin: 0; padding: 8px 10px }
+  .admin-page main :is(.editor-title,.dashboard-title,.gc-heading,.simple-analytics-heading) h1,
+  .admin-page .accounts-main > h1 { font-size: 25px }
+  .admin-page main :is(.editor-title,.dashboard-title,.gc-heading) { gap: 10px; align-items: flex-start }
+  .admin-page main :is(.editor-title,.dashboard-title,.gc-heading) > div:last-child { flex-wrap: wrap }
+  .admin-page main :is(.gc-heading p,.visitor-scope,.accounts-muted,.revision-policy,label small) { font-size: 15px }
+  .admin-page main :is(.console-metrics,.gc-stats) { gap: 8px }
+  .admin-page main :is(.console-metrics,.gc-stats) > * { border-radius: 12px; padding: 12px 10px; font-size: 15px }
+  .admin-page main :is(.console-metrics,.gc-stats) strong { font-size: 23px }
+  .admin-page main :is(.gc-stats,.console-metrics) small { font-size: 14px }
+  .admin-page main .console-metrics small { margin-left: 3px }
+  .admin-page .simple-panel-heading { margin-bottom: 16px }
+  .admin-page .simple-trend-row { gap: 6px }
+  .admin-page .simple-trend-count { font-size: 15px }
+  .admin-page main .visitor-directory-search { flex: auto }
+  .admin-page main .bulk-toolbar { padding: 6px 12px; gap: 8px }
+  .admin-page main .bulk-toolbar .bulk-delete-button { padding: 7px; margin-left: auto }
+  .admin-page main .project-actions a { padding: 8px 11px; font-size: 15px }
+  .admin-page main .accounts-search { gap: 8px }
+  .moderation-filters a { padding: 7px 12px }
+  .moderation-actions { gap: 8px }
+  .admin-page main .moderation-actions button { padding: 8px 10px; font-size: 15px }
+  .game-chat-admin #status { top: 106px }
+  .game-chat-admin .gc-filters > label { flex-basis: 100% }
+  .game-chat-admin .gc-card-heading > div { gap: 8px }
+}
+@media (max-width: 700px) {
+  .admin-page .writer .writer-bar :is(button,a) { font-size: 15px }
+  .admin-page .writer :is(.writer-stats,.writer-backup p) { font-size: 14px }
+}
+@media (max-width: 365px) {
+  body.admin-page .admin-shell > :is(.admin-main,.editor-main) { padding-inline: 10px; --panel-padding: 12px }
+  .admin-page main .console-metrics:not(.article-metrics) > * { font-size: 14px; padding: 10px 6px }
+  .admin-page main .console-metrics small { display: none }
+}

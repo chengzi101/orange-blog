@@ -61,47 +61,6 @@ def init_community(db):
     init_project_community(db)
 
 
-def snapshot_post_community(db, post_id):
-    result = {table: [dict(row) for row in db.execute(
-        f'SELECT * FROM {table} WHERE post_id=?', (post_id,))]
-        for table in ('post_likes', 'post_comments', 'post_view_visitors')}
-    result['comment_likes'] = [dict(row) for row in db.execute('SELECT l.* FROM comment_likes l JOIN post_comments c ON c.id=l.comment_id WHERE c.post_id=?', (post_id,))]
-    return result
-
-
-def restore_post_community(db, post_id, payload):
-    fields = {
-        'post_likes': ('user_id', 'created_at'),
-        'post_comments': ('user_id', 'content', 'created_at', 'submission_id', 'deleted_at', 'status', 'reviewed_at', 'reviewed_by', 'moderation_reason', 'manual_approved', 'content_fingerprint', 'floor'),
-        'post_view_visitors': ('visitor_key', 'last_counted_at'),
-    }
-    for table, columns in fields.items():
-        comment_ids = {}
-        for row in payload.get(table, []):
-            if 'user_id' in columns and not db.execute(
-                    'SELECT 1 FROM reader_users WHERE id=?', (row.get('user_id'),)).fetchone():
-                continue
-            names = ('post_id',) + columns
-            inserted = db.execute(f'INSERT OR IGNORE INTO {table} ({",".join(names)}) '
-                       f'VALUES ({",".join("?" for _ in names)})',
-                       (post_id, *(row.get(key, {'status': 'pending', 'moderation_reason': '', 'manual_approved': 0, 'content_fingerprint': fingerprint(row['content'])}.get(key)) if key in ('deleted_at','status','reviewed_at','reviewed_by','moderation_reason','manual_approved','content_fingerprint','floor') else row[key] for key in columns)))
-            if table == 'post_comments' and 'id' in row:
-                restored = db.execute('SELECT id FROM post_comments WHERE user_id=? AND submission_id=?',
-                                      (row['user_id'], row['submission_id'])).fetchone()
-                if restored:
-                    comment_ids[row['id']] = restored['id']
-        if table == 'post_comments':
-            for row in payload.get(table, []):
-                if row.get('id') in comment_ids:
-                    db.execute('UPDATE post_comments SET parent_id=?,reply_to_id=? WHERE id=?',
-                               (comment_ids.get(row.get('parent_id')), comment_ids.get(row.get('reply_to_id')), comment_ids[row['id']]))
-            for vote in payload.get('comment_likes', []):
-                if vote['comment_id'] in comment_ids and db.execute('SELECT 1 FROM reader_users WHERE id=?', (vote['user_id'],)).fetchone():
-                    db.execute('INSERT OR IGNORE INTO comment_likes VALUES (?,?,?)', (comment_ids[vote['comment_id']], vote['user_id'], vote['created_at']))
-            for row in db.execute('SELECT id FROM post_comments WHERE post_id=? AND floor IS NULL ORDER BY created_at,id', (post_id,)).fetchall():
-                db.execute('UPDATE post_comments SET floor=(SELECT COALESCE(MAX(floor),0)+1 FROM post_comments WHERE post_id=?) WHERE id=?', (post_id, row['id']))
-
-
 def safe_return(value):
     value = value or '/'
     if value == '/auth/continue':

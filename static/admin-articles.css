@@ -1,0 +1,230 @@
+.article-manager {
+  max-width: 1700px;
+  margin: auto;
+  padding: clamp(28px, 2.6vw, 56px) clamp(28px, 3.6vw, 70px) 70px;
+  font-variant-numeric: tabular-nums;
+}
+.article-manager :is(h1,h2,form) { margin: 0 }
+.article-manager button { cursor: pointer; background: none; color: inherit; border: 0; padding: 0 }
+.article-manager :is(button, a, summary):focus-visible { outline: 2px solid var(--orange); outline-offset: 2px }
+.article-icon {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.article-heading, .article-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.article-heading { margin-bottom: 24px }
+.article-heading h1 { font-size: 30px; font-weight: 650 }
+.article-create {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--action);
+  border-radius: 9px;
+  padding: 11px 18px;
+  color: white;
+  box-shadow: 0 3px 7px #dd571b22, inset 0 0 0 1px #b9481014;
+  font-weight: 600;
+}
+.article-create:hover { background: #bf4405 }
+.article-create svg { stroke-width: 2.3; width: 19px; height: 19px }
+.article-list {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: var(--panel-shadow);
+}
+.article-list {
+  --inset: 24px;
+  --columns: 20px minmax(0, 1fr) 9% 10% 8% 12% 118px;
+  --gap: 12px;
+}
+.article-tools { padding: 0 var(--inset); gap: 16px }
+.article-tabs, .article-tabs a, .article-search { display: flex; align-items: center }
+.article-tabs { gap: 30px }
+.article-tabs a { gap: 8px; position: relative; height: 74px; font-size: 17px; font-weight: 500; color: var(--secondary) }
+.article-tabs span {
+  font-size: 14px;
+  padding: 1px 7px;
+  min-width: 22px;
+  text-align: center;
+  border-radius: 7px;
+  background: var(--surface2);
+}
+.article-tabs a:is(:hover, [aria-current]) { color: var(--orange) }
+.article-tabs a[aria-current] { font-weight: 650 }
+.article-tabs a[aria-current] span { background: var(--tint) }
+.article-tabs a[aria-current]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--accent); border-radius: 3px 3px 0 0 }
+.article-search { width: clamp(240px, 24vw, 360px); height: 38px; border-radius: 9px; border: 1px solid var(--control); color: var(--muted) }
+.article-search:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring) }
+.article-manager .article-search input {
+  border: none;
+  min-width: 0;
+  width: 100%;
+  padding: 0 10px 0 0;
+  font-size: 16px;
+  color: var(--text);
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+body .article-manager .article-search input::placeholder { color: var(--muted) }
+.article-search :is(button, a) { display: grid; place-items: center; flex: 0 0 38px; height: 100%; border-radius: 8px }
+.article-search :is(button, a):hover { color: var(--orange) }
+.article-columns, .article-row {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: var(--gap);
+  align-items: center;
+  padding-inline: var(--inset);
+  border-top: 1px solid var(--line);
+}
+.article-columns { min-height: 46px; background: var(--surface2); font-size: 15px; color: var(--secondary) }
+.column-names { display: contents }
+.column-names span:last-child { text-align: center }
+.article-columns :is(.mobile-select,.result-count,.bulk-count,button),
+.article-columns.has-selection :is(.column-names,.mobile-select,.result-count) { display: none }
+.article-columns.has-selection { grid-template-columns: 20px 1fr auto; background: var(--tint) }
+.has-selection .bulk-count { order: 0; width: auto; display: block; font-size: 15px; color: var(--orange) }
+.article-columns.has-selection button { display: flex; align-items: center; gap: 6px; color: var(--danger); font-size: 15px }
+.article-check { display: grid; place-items: center; width: 32px; min-height: 36px; margin-inline: -6px; cursor: pointer }
+.article-manager .article-check input {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid color-mix(in srgb, var(--muted) 50%, var(--line));
+  background: var(--surface);
+  border-radius: 4px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.article-check:hover input { border-color: var(--accent) }
+.article-check input:is(:checked,:indeterminate) { background: var(--accent); border-color: var(--accent) }
+.article-check input:checked::after { content: ""; width: 4px; height: 8px; margin-top: -2px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg) }
+.article-check input:indeterminate::after { content: ""; width: 8px; height: 2px; background: white }
+.article-row { padding-block: 16px; color: var(--secondary) }
+.article-row:last-child { border-radius: 0 0 14px 14px }
+.article-row:hover { background: color-mix(in srgb, var(--surface2) 65%, var(--surface)) }
+.article-row:has(input:checked) { background: color-mix(in srgb, var(--tint) 60%, var(--surface)) }
+.article-name { min-width: 0 }
+.article-name h2 { color: var(--text); font-size: 18px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere }
+.article-name a:hover { color: var(--orange) }
+.article-path { margin-top: 4px; font-size: 15px; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.article-featured { display: inline-block; margin-right: 7px; vertical-align: 1px; background: var(--tint); color: var(--orange); font-size: 14px; padding: 1px 5px; border-radius: 5px }
+.article-category { overflow-wrap: anywhere }
+.article-state { white-space: nowrap; display: inline-flex; align-items: center; justify-self: start; gap: 6px; border-radius: 20px; background: var(--surface2); padding: 4px 10px; font-size: 14px; font-weight: 500 }
+.article-state::before { content: ""; width: 6px; height: 6px; background: currentColor; border-radius: 50% }
+.article-state.published { color: var(--success); background: var(--positive) }
+.article-state.published::before { background: #22b584 }
+.article-views { display: flex; align-items: center; gap: 5px; overflow-wrap: anywhere }
+.article-views svg { display: none }
+.article-date { white-space: nowrap }
+.article-date, .article-views { font-weight: 500 }
+.article-actions { display: flex; justify-content: space-between; align-items: center; color: var(--secondary) }
+.article-actions :is(a,button,summary) { display: flex; align-items: center; justify-content: center; min-width: 35px; min-height: 35px; border-radius: 8px; cursor: pointer }
+.article-actions :is(a,button,summary):hover, .article-more[open] summary { background: var(--tint); color: var(--orange) }
+.article-actions .article-publish { color: var(--orange); font-size: 15px; font-weight: 600 }
+.article-more { position: relative }
+.article-more summary { list-style: none }
+.article-more summary::-webkit-details-marker { display: none }
+.article-more > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  padding: 5px;
+  width: 154px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 8px 30px #10182720;
+}
+.article-more.open-above > div { top: auto; bottom: calc(100% + 4px) }
+.article-more :is(a, button) { justify-content: start; width: 100%; min-height: 38px; gap: 10px; padding: 0 12px; font-size: 16px }
+.article-more [data-admin-confirm] button { color: var(--danger) }
+.article-empty { border-top: 1px solid var(--line); padding: 56px 16px; text-align: center; color: var(--muted) }
+.article-empty svg { margin: 0 auto 12px; width: 30px; height: 30px }
+.article-empty a { color: var(--orange) }
+
+@media (max-width: 1250px) {
+  .article-manager { padding: 28px 24px 60px }
+  .article-list { --inset: 18px; --columns: 20px minmax(0,1fr) 9% minmax(78px,11%) 9% minmax(94px,13%) 108px; --gap: 10px }
+  .article-name h2 { font-size: 17px }
+}
+@media (max-width: 1020px) {
+  .article-tools { gap: 10px }
+  .article-tabs { gap: 16px }
+  .article-tabs a { gap: 5px; height: 62px; font-size: 16px }
+  .article-search { width: 200px }
+  .article-list { --inset: 14px }
+  .article-columns { grid-template-columns: 20px 1fr auto }
+  .column-names, .article-path { display: none }
+  .article-columns :is(.mobile-select,.result-count) { display: block }
+  .article-row {
+    grid-template-columns: 20px auto auto 1fr auto 108px;
+    grid-template-areas: "check title title title state actions" "check category views date state actions";
+    gap: 6px 10px;
+    font-size: 15px;
+    padding-block: 14px;
+  }
+  .article-row .article-check { grid-area: check }
+  .article-name { grid-area: title }
+  .article-category { grid-area: category; max-width: 7em }
+  .article-state { grid-area: state }
+  .article-views { grid-area: views }
+  .article-views svg { display: block; width: 15px; height: 15px }
+  .article-date { grid-area: date; color: var(--muted) }
+  .article-actions { grid-area: actions }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .article-manager { padding-inline: 16px }
+}
+@media (max-width: 760px) {
+  .article-manager { padding: 20px 14px 48px }
+  .article-heading { margin-bottom: 16px }
+  .article-heading h1 { font-size: 25px }
+  .article-create { padding: 9px 13px; gap: 5px }
+  .article-list { border-radius: 12px }
+}
+@media (max-width: 620px) {
+  .article-tools { flex-direction: column-reverse; padding-top: 14px; gap: 2px }
+  .article-search { width: 100%; height: 36px }
+  .article-tabs { width: 100%; justify-content: space-between; padding-inline: 6px }
+  .article-tabs a { height: 48px }
+  .article-columns { min-height: 40px }
+  .article-row {
+    grid-template-columns: 20px auto auto minmax(0,1fr) auto;
+    grid-template-areas: "check title title title title" ". category views date date" ". state state state actions";
+    gap: 6px 9px;
+    padding-block: 14px 10px;
+    font-size: 14px;
+  }
+  .article-row .article-check { min-height: 23px; align-self: start }
+  .article-state { padding: 3px 8px }
+  .article-actions { margin-right: -7px; gap: 5px }
+  .article-actions :is(a,button,summary) { min-width: 36px; min-height: 36px }
+  .article-actions svg { width: 17px; height: 17px }
+}
+@media (max-width: 365px) {
+  .article-manager { padding-inline: 10px }
+  .article-list { --inset: 10px }
+  .article-tabs { gap: 8px; padding-inline: 0 }
+  .article-row { column-gap: 6px }
+  .article-category { max-width: 5em }
+}
+@media (forced-colors: active) {
+  .article-manager .article-check input { appearance: auto }
+}

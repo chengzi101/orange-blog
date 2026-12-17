@@ -2,9 +2,9 @@
 {% block title %}笔记｜Orange手记后台{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='admin-study-notes.css', v=1) }}">{% endblock %}
 {% block body %}
-<main class="admin-main" id="admin-content">
+<main class="admin-main study-library" id="admin-content">
   <div class="dashboard-title"><h1>笔记</h1></div>
-  <form class="settings-form" method="post" enctype="multipart/form-data">
+  <form class="study-upload" method="post" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <section>
       <h2>上传 PDF</h2>

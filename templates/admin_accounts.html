@@ -1,10 +1,16 @@
 {% extends "admin_base.html" %}
 {% block title %}前台账户｜Orange 管理后台{% endblock %}
-{% block body %}
+{% block head %}
 <link rel="stylesheet" href="/static/accounts.css?v=20261019-owner-yellow-v1">
+{% endblock %}
+{% block body %}
 <main class="admin-main accounts-main" id="admin-content">
 <div class="editor-title"><div><p>READER ACCOUNTS</p><h1>前台账户</h1></div><a href="{{ url_for('admin_owner') }}">博主账号绑定 ↗</a></div>
-<div class="accounts-stats"><span>全部 <strong>{{ stats.total }}</strong></span><span>正常 <strong>{{ stats.total-stats.disabled }}</strong></span><span>已停用 <strong>{{ stats.disabled }}</strong></span></div>
+<div class="console-metrics">
+  {{ metric('people', '全部账户', stats.total) }}
+  {{ metric('published', '正常', stats.total - stats.disabled) }}
+  {{ metric('disabled', '已停用', stats.disabled) }}
+</div>
 <form method="get" class="accounts-search"><input name="q" value="{{ query }}" placeholder="搜索昵称或账户 ID" aria-label="搜索昵称或账户 ID" maxlength="100"><select name="status" aria-label="账户状态"><option value="">全部状态</option><option value="active" {% if status=='active' %}selected{% endif %}>正常</option><option value="disabled" {% if status=='disabled' %}selected{% endif %}>已停用</option></select><button class="primary-button">搜索</button><a href="{{ url_for('admin_accounts') }}">重置</a></form>
 <p class="accounts-muted">共 {{ total }} 个匹配账户 · 可修改昵称、重置密码、停用及恢复、退出所有登录。</p>
 <div class="accounts-list">

@@ -9,7 +9,7 @@
     <button class="primary-button" type="submit">上传图片</button>
   </form>
   {% if media %}
-  <form id="bulk-media-form" method="post" action="{{ url_for('admin_media_bulk_delete') }}" data-bulk-delete data-item-label="张图片" data-bulk-warning="图片会保留在回收站；彻底删除后，文章中的引用将失效。">
+  <form id="bulk-media-form" method="post" action="{{ url_for('admin_media_bulk_delete') }}" data-bulk-delete data-item-label="张图片" data-admin-confirm data-permanent-delete data-confirm-message="图片文件将永久删除，引用它的页面会失去这张图片。" data-confirm-label="永久删除">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   </form>
   <div class="bulk-toolbar" data-bulk-toolbar="bulk-media-form">
@@ -28,7 +28,7 @@
       <code>![]({{ url_for('uploaded_file', filename=item.filename) }})</code>
       <div class="post-actions">
         <button type="button" data-copy-markdown="![]({{ url_for('uploaded_file', filename=item.filename) }})">复制 Markdown</button>
-        <form method="post" action="{{ url_for('admin_media_delete', media_id=item.id) }}" onsubmit="return confirm('确定把这张图片移入回收站吗？之后可以恢复。')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger">删除</button></form>
+        <form method="post" action="{{ url_for('admin_media_delete', media_id=item.id) }}" data-admin-confirm data-permanent-delete data-confirm-message="图片文件将永久删除，引用它的页面会失去这张图片。" data-confirm-label="永久删除" data-confirm-title="永久删除图片？" data-confirm-item="{{ item.original_name }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger">删除</button></form>
       </div>
     </article>
     {% else %}<div class="empty-state">还没有上传图片。</div>{% endfor %}

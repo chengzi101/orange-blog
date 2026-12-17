@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Layered paper illustrations for admin counters. -->
+  <symbol id="total" viewBox="0 0 100 80">
+    <path fill="#ff9b42" opacity=".13" d="M10 52C0 23 28 4 52 9c27 5 51 31 35 51S19 77 10 52"/>
+    <g stroke="#f88d3a" stroke-width="2">
+      <rect x="33" y="15" width="40" height="51" rx="6" fill="#ffc380" transform="rotate(12 53 40)"/>
+      <g transform="rotate(-9 46 40)">
+        <rect x="25" y="12" width="40" height="52" rx="6" fill="#fff7e9"/>
+        <rect x="32" y="21" width="26" height="14" rx="2" fill="#ffd39c" stroke="none"/>
+        <path d="M33 43h23M33 50h16"/>
+      </g>
+      <path d="M80 8v8m-4-4h8M13 56v6m-3-3h6"/>
+    </g>
+  </symbol>
+  <symbol id="published" viewBox="0 0 100 80">
+    <path fill="#27bd94" opacity=".13" d="M9 36C21 11 78-5 89 28s-28 53-58 43C14 65 2 51 9 36"/>
+    <g stroke="#32b18b" stroke-width="2">
+      <g transform="rotate(-10 46 40)">
+        <rect x="25" y="13" width="42" height="51" rx="6" fill="#ebfff5"/>
+        <rect x="36" y="10" width="20" height="8" rx="3" fill="#9fe7ce"/>
+        <path d="M34 29h23M34 37h18M34 45h11"/>
+      </g>
+      <circle cx="66" cy="52" r="15" fill="#64d3ae"/>
+      <path stroke="white" stroke-width="3" d="m59 52 5 5 9-10"/>
+      <path d="M78 12v8m-4-4h8M11 41v6m-3-3h6"/>
+    </g>
+  </symbol>
+  <symbol id="draft" viewBox="0 0 100 80">
+    <path fill="#9673ee" opacity=".13" d="M12 32C26-2 58 7 78 23c28 22 7 47-24 49S-1 63 12 32"/>
+    <g stroke="#9973de" stroke-width="2">
+      <g transform="rotate(-7 45 40)">
+        <path fill="#f9f5ff" d="M24 20q0-6 6-6h33q5 0 5 5v33L55 65H30q-6 0-6-6z"/>
+        <path fill="#d8c4ff" d="M55 65v-8q0-5 5-5h8z"/>
+        <path d="M33 26h19M33 34h12"/>
+      </g>
+      <path fill="#cbb1ff" d="m44 54 3-12 29-29q4-4 8 0t0 8L55 51z"/>
+      <path d="m47 42 8 9m15-32 8 8M15 17v8m-4-4h8M82 54v6m-3-3h6"/>
+    </g>
+  </symbol>
+  <symbol id="views" viewBox="0 0 100 80">
+    <path fill="#548ff5" opacity=".13" d="M9 35C14 6 73-1 89 29s-9 43-36 43S4 62 9 35"/>
+    <g stroke="#538fe7" stroke-width="2">
+      <path fill="#eef7ff" d="M16 43Q48 1 84 43 51 84 16 43Z"/>
+      <circle cx="50" cy="43" r="15" fill="#a7d2ff"/>
+      <circle cx="50" cy="43" r="7" fill="#609ff2"/>
+      <circle cx="54" cy="39" r="3.5" stroke="none" fill="white"/>
+      <path d="M50 9v7m-17-4 3 6m31-6-3 6M84 13v8m-4-4h8M15 58v6m-3-3h6"/>
+    </g>
+  </symbol>
+  <symbol id="people" viewBox="0 0 100 80">
+    <path fill="#ff9b42" opacity=".13" d="M10 52C0 23 28 4 52 9c27 5 51 31 35 51S19 77 10 52"/>
+    <g stroke="#ed8b3b" stroke-width="2" fill="#ffd398">
+      <circle cx="62" cy="29" r="11"/>
+      <path d="M44 61v-5c0-20 38-20 38 0v5Z"/>
+      <circle cx="38" cy="26" r="13" fill="#fff7e9"/>
+      <path fill="#fff7e9" d="M16 62v-6c0-22 44-22 44 0v6q0 3-3 3H19q-3 0-3-3Z"/>
+      <path d="M81 12v8m-4-4h8M12 34v6m-3-3h6"/>
+    </g>
+  </symbol>
+  <symbol id="trend" viewBox="0 0 100 80">
+    <path fill="#27bd94" opacity=".13" d="M9 36C21 11 78-5 89 28s-28 53-58 43C14 65 2 51 9 36"/>
+    <g stroke="#32b18b" stroke-width="2" fill="#eafff5">
+      <rect x="22" y="43" width="13" height="21" rx="3"/>
+      <rect x="43" y="33" width="13" height="31" rx="3" fill="#a5eed4"/>
+      <rect x="64" y="23" width="13" height="41" rx="3" fill="#64d3ae"/>
+      <path fill="none" d="m23 34 14-12 10 2 16-15m-9 1 9-1-1 9M84 9v6m-3-3h6M12 39v6m-3-3h6"/>
+    </g>
+  </symbol>
+  <symbol id="folder" viewBox="0 0 100 80">
+    <path fill="#9673ee" opacity=".13" d="M12 32C26-2 58 7 78 23c28 22 7 47-24 49S-1 63 12 32"/>
+    <g stroke="#9973de" stroke-width="2" fill="#cbb1ff">
+      <g transform="rotate(-7 50 40)">
+        <path d="M20 56V22q0-5 5-5h15l8 8h24q5 0 5 5v26q0 5-5 5H25q-5 0-5-5Z"/>
+        <path fill="#f9f5ff" d="m20 56 6-17q1-4 5-4h48q5 0 4 5l-6 17q-1 4-6 4H25q-6 0-5-5Z"/>
+        <path d="M35 45h16"/>
+      </g>
+      <path d="M75 5v8m-4-4h8M10 40v6m-3-3h6"/>
+    </g>
+  </symbol>
+  <symbol id="picture" viewBox="0 0 100 80">
+    <path fill="#548ff5" opacity=".13" d="M9 35C14 6 73-1 89 29s-9 43-36 43S4 62 9 35"/>
+    <g stroke="#538fe7" stroke-width="2" fill="#eef7ff">
+      <g transform="rotate(8 50 40)">
+        <rect x="21" y="16" width="58" height="48" rx="6"/>
+        <path fill="#a7d2ff" d="M27 51 42 35l11 12 7-8 13 13v5H27Z"/>
+        <circle cx="59" cy="29" r="5" fill="#c6e5ff"/>
+      </g>
+      <path d="M81 8v8m-4-4h8M11 39v6m-3-3h6"/>
+    </g>
+  </symbol>
+  <symbol id="disabled" viewBox="0 0 100 80">
+    <path fill="#9673ee" opacity=".13" d="M12 32C26-2 58 7 78 23c28 22 7 47-24 49S-1 63 12 32"/>
+    <g stroke="#9973de" stroke-width="2" fill="#f9f5ff">
+      <rect x="30" y="12" width="35" height="41" rx="17" fill="none" stroke-width="5"/>
+      <rect x="22" y="32" width="52" height="34" rx="6"/>
+      <path d="M41 49h14" stroke-width="5"/>
+      <path d="M77 12v8m-4-4h8M12 37v6m-3-3h6"/>
+    </g>
+  </symbol>
+</svg>

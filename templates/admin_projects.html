@@ -3,10 +3,10 @@
 <main class="admin-main" id="admin-content">
   <div class="dashboard-title">
     <div><p>PROJECTS</p><h1>项目管理</h1></div>
-    <div><a class="secondary-button" href="{{ url_for('latex_workbench.index') }}">已有 LaTeX 文档</a> <a class="primary-button" href="{{ url_for('admin_project_new') }}">＋ 新建项目</a></div>
+    <div class="project-actions"><a class="secondary-button" href="{{ url_for('latex_workbench.index') }}">已有 LaTeX 文档</a> <a class="primary-button" href="{{ url_for('admin_project_new') }}">＋ 新建项目</a></div>
   </div>
   {% if projects %}
-  <form id="bulk-project-form" method="post" action="{{ url_for('admin_projects_bulk_delete') }}" data-bulk-delete data-item-label="个项目">
+  <form id="bulk-project-form" method="post" action="{{ url_for('admin_projects_bulk_delete') }}" data-bulk-delete data-item-label="个项目" data-admin-confirm data-permanent-delete data-confirm-message="项目及其评论和点赞将一并删除，此操作无法撤销。" data-confirm-label="永久删除">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   </form>
   <div class="bulk-toolbar" data-bulk-toolbar="bulk-project-form">
@@ -26,7 +26,7 @@
       <div class="post-actions">
         {% if project.is_visible %}<a href="{{ url_for('project_detail', slug=project.slug) }}" target="_blank">查看</a>{% endif %}
         <a href="{{ url_for('admin_project_edit', project_id=project.id) }}">编辑</a>
-        <form method="post" action="{{ url_for('admin_project_delete', project_id=project.id) }}" onsubmit="return confirm('确定把这个项目移入回收站吗？之后可以恢复。')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger">删除</button></form>
+        <form method="post" action="{{ url_for('admin_project_delete', project_id=project.id) }}" data-admin-confirm data-permanent-delete data-confirm-message="项目及其评论和点赞将一并删除，此操作无法撤销。" data-confirm-label="永久删除" data-confirm-title="永久删除项目？" data-confirm-item="{{ project.title }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger">删除</button></form>
       </div>
     </article>
     {% else %}<div class="empty-state">还没有项目。</div>{% endfor %}

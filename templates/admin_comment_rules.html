@@ -1,7 +1,9 @@
 {% extends "admin_base.html" %}
 {% block title %}评论过滤规则｜Orange 管理后台{% endblock %}
-{% block body %}
+{% block head %}
 <link rel="stylesheet" href="/static/accounts.css?v=20261019-v1"><link rel="stylesheet" href="/static/moderation.css?v=1">
+{% endblock %}
+{% block body %}
 <main class="admin-main accounts-main" id="admin-content"><h1>评论过滤规则</h1><p><a href="{{ url_for('admin_comments') }}">← 评论审核</a></p>
 <p>每行一项。禁止词和禁止域名直接拒绝；待审词、外部链接、重复内容和重复字符进入审核。规则按 NFKC 规范化，忽略大小写和空白。清空某类可关闭该类词表。</p>
 <form method="post" class="moderation-rules"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
