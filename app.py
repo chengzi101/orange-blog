@@ -17,6 +17,8 @@ from html import escape as xml_escape
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlparse
+
+import visitor_admin
 from security_helpers import constant_time_text_equal
 from auth_security import (SQLiteSessionInterface, init_auth_schema, LoginLimited,
                            reserve_admin_login, consume_admin_ticket)
@@ -2253,51 +2255,13 @@ def admin_dashboard():
 @app.get("/admin/visitors")
 @admin_required
 def admin_visitors():
-    db = get_db()
-    query = request.args.get("q", "").strip()[:80]
-    try:
-        page = max(1, int(request.args.get("page", "1")))
-    except ValueError:
-        page = 1
-    per_page = 40
-    where = ["is_bot = 0 AND js_verified = 1"]
-    params: list[str | int] = []
-    if query:
-        term = query[2:] if query.upper().startswith("V-") else query
-        where.append("(browser LIKE ? OR device LIKE ? OR operating_system LIKE ? OR visitor_hash LIKE ?)")
-        params.extend([f"%{term}%"] * 4)
-    where_sql = " WHERE " + " AND ".join(where)
-    totals = db.execute(
-        f"""SELECT COUNT(DISTINCT COALESCE(NULLIF(visitor_hash, ''), 'event:' || id)) AS visitors,
-                   COUNT(*) AS visits FROM visit_events{where_sql}""", params
-    ).fetchone()
-    total = totals["visitors"]
-    total_visits = totals["visits"]
-    total_pages = max(1, (total + per_page - 1) // per_page)
-    page = min(page, total_pages)
-    rows = db.execute(
-        f"""
-        WITH filtered AS (
-            SELECT *, COALESCE(NULLIF(visitor_hash, ''), 'event:' || id) AS visitor_key
-            FROM visit_events{where_sql}
-        ), ranked AS (
-            SELECT *, COUNT(*) OVER (PARTITION BY visitor_key) AS visit_count,
-                   ROW_NUMBER() OVER (PARTITION BY visitor_key ORDER BY visited_at DESC, id DESC) AS visitor_rank
-            FROM filtered
-        )
-        SELECT * FROM ranked WHERE visitor_rank = 1
-        ORDER BY visited_at DESC, id DESC LIMIT ? OFFSET ?
-        """, [*params, per_page, (page - 1) * per_page],
-    ).fetchall()
-    visits = []
-    for row in rows:
-        item = dict(row)
-        item["visitor_code"] = "V-" + item["visitor_hash"][:8].upper() if item["visitor_hash"] else "匿名访客"
-        visits.append(item)
-    return render_template(
-        "admin_visitors.html", visits=visits, query=query,
-        page=page, total_pages=total_pages, total=total, total_visits=total_visits,
-    )
+    return visitor_admin.directory(get_db(), datetime.now(SHANGHAI), analytics_path_label)
+
+
+@app.get("/admin/visitors/<int:event_id>")
+@admin_required
+def admin_visitor_detail(event_id):
+    return visitor_admin.detail(get_db(), event_id, analytics_path_label)
 
 
 POST_REVISION_LIMIT = 5

@@ -1,0 +1,33 @@
+{% from "_visitor_ui.html" import avatar, recent, content_link %}
+{% if not offset %}
+<div class="vd-profile">
+  {{ avatar(code) }}
+  <div><strong>{{ code }}</strong>{{ recent(visitor.visited_at) }}</div>
+</div>
+<div class="vd-totals">
+  {% for name, value in [('浏览量',stats.views),('不同页面',stats.pages),('活跃天数',stats.days)] %}
+    <div><strong>{{ "{:,}".format(value) }}</strong>{{ name }}</div>
+  {% endfor %}
+</div>
+<h3>基本信息</h3>
+<dl class="vd-info">
+  <dt>首次访问</dt><dd>{{ stats.first_seen|date_time_zh }}</dd>
+  <dt>最近访问</dt><dd>{{ visitor.visited_at|date_time_zh }}</dd>
+  <dt>首次记录来源</dt><dd>{{ source }}</dd>
+  <dt>设备类型</dt><dd>{{ visitor.device }}</dd>
+  <dt>操作系统</dt><dd>{{ visitor.operating_system }}</dd>
+  <dt>浏览器</dt><dd>{{ visitor.browser }}</dd>
+  <dt>屏幕分辨率</dt><dd>{{ visitor.screen_size or '未记录' }}</dd>
+  <dt>语言</dt><dd>{{ visitor.language or '未记录' }}</dd>
+</dl>
+<h3>访问轨迹 <small>全部历史 · 北京时间</small></h3>
+{% endif %}
+{% for item in timeline %}
+  {% if loop.changed(item.day) %}<h4 data-day="{{ item.day }}">{{ item.day.replace('-', '.') }}</h4>{% endif %}
+  <div class="vd-event">
+    <time datetime="{{ item.stamp }}" title="{{ item.stamp|date_time_zh }}">{{ (item.stamp|date_time_zh)[11:] }}</time>
+    {{ content_link(item.content) }}
+    {% if item.hits>1 %}<b title="连续浏览 {{ item.hits }} 次">×{{ item.hits }}</b>{% endif %}
+  </div>
+{% endfor %}
+{% if more %}<button class="vd-more" data-more="{{ url_for('admin_visitor_detail', event_id=event_id, offset=more) }}">加载更早的记录</button>{% endif %}

@@ -1,25 +1,134 @@
 {% extends "admin_base.html" %}
+{% from "_visitor_ui.html" import symbols, icon, avatar, recent, content_link %}
 {% block title %}访客｜Orange 管理后台{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='admin-visitors.css', v='20261217-1') }}">
+<script defer src="{{ url_for('static', filename='admin-visitors.js', v='20261217-1') }}"></script>
+{% endblock %}
 {% block body %}
-<main class="admin-main visitor-summary-page" id="admin-content">
-  <div class="dashboard-title">
-    <div><h1>访客</h1><p class="visitor-scope">{% if query %}搜索结果：{% endif %}共 <strong>{{ total }}</strong> 位已验证访客，累计 <strong>{{ total_visits }}</strong> 次访问</p>
-    <p class="visitor-scope">按浏览器会话去重；访问次数为已验证的页面浏览量，刷新也会计入。不同设备、清除 Cookie 或会话过期可能产生新编号。JavaScript 验证不等于真人认证。</p></div>
-  </div>
-  <section class="visitor-directory">
-    <div class="visitor-directory-toolbar"><h2>访客列表</h2>
-      <form class="visitor-directory-search" method="get" role="search"><input type="search" name="q" value="{{ query }}" aria-label="搜索访客" placeholder="搜索访客编号或设备"><button type="submit">搜索</button>{% if query %}<a href="{{ url_for('admin_visitors') }}">清除</a>{% endif %}</form>
-    </div>
-    <div class="visitor-directory-head" aria-hidden="true"><span>访客</span><span>最近访问</span><span>设备</span><span>访问次数</span></div>
-    {% for visit in visits %}
-    <article class="visitor-entry">
-      <div class="visitor-entry-identity"><span class="visitor-entry-dot" role="img" aria-label="已验证"></span><strong>{{ visit.visitor_code }}</strong></div>
-      <time datetime="{{ visit.visited_at }}">{{ visit.visited_at|date_time_zh }}</time>
-      <span class="visitor-entry-device">{{ visit.device }} · {{ visit.browser }}</span>
-      <span class="visitor-entry-count"><strong>{{ visit.visit_count }}</strong><small>次</small></span>
-    </article>
-    {% else %}<div class="visitor-directory-empty"><strong>{{ '没有找到相关访客' if query else '暂无已验证访客' }}</strong><p>{{ '试试其他访客编号或设备关键词。' if query else '已验证的访客会显示在这里。' }}</p></div>{% endfor %}
-    {% if total_pages > 1 %}<nav class="visitor-directory-pagination" aria-label="访客分页">{% if page > 1 %}<a href="{{ url_for('admin_visitors', page=page-1, q=query) }}">← 上一页</a>{% else %}<span></span>{% endif %}<span>{{ page }} / {{ total_pages }}</span>{% if page < total_pages %}<a href="{{ url_for('admin_visitors', page=page+1, q=query) }}">下一页 →</a>{% else %}<span></span>{% endif %}</nav>{% endif %}
+<main class="admin-main vd" id="admin-content">
+  {{ symbols() }}
+  <header class="vd-heading">
+    <h1>访客</h1>
+    <details class="vd-help vd-pop">
+      <summary>{{ icon('info') }}统计说明</summary>
+      <div class="vd-menu">
+        <strong>统计口径</strong>
+        <p>仅统计通过 JavaScript 验证且未被标记为自动程序的浏览记录。按浏览器会话去重，换设备、清除 Cookie 或会话过期会产生新编号。刷新计入浏览量。</p>
+        <p>卡片为全站数据，日期按北京时间计算。列表按所选时段汇总，设备取最近一次记录，来源取时段内首个有记录的外部域名。详情展示该编号的全部历史。</p>
+        <div class="vd-legend"><i></i>5 分钟内<i></i>30 分钟内<i></i>更早</div>
+      </div>
+    </details>
+  </header>
+  <section class="console-metrics article-metrics vd-stats" aria-label="全站访客概览">
+    {% for name, value, symbol, previous in metrics %}
+      <article>
+        <div>{{ name }}<strong>{{ "{:,}".format(value) }}</strong>
+        {% if previous is not none %}
+          <div class="vd-compare">
+          {% if previous %}
+            {% set delta = (value - previous)*100 / previous %}
+            <b class="{{ 'up' if delta > 0 else 'down' if delta < 0 }}">{{ '↑' if delta > 0 else '↓' if delta < 0 }}{{ '%g'|format(delta|abs|round(1)) }}%</b> 较昨日同期
+          {% else %}昨日同期为 0{% endif %}
+          </div>
+        {% endif %}
+        </div>
+        <svg aria-hidden="true"><use href="{{ url_for('static', filename='admin-metrics.svg', v='20261217-1') }}#{{ symbol }}"/></svg>
+      </article>
+    {% endfor %}
   </section>
+  <section class="vd-panel">
+    <form method="get" class="vd-bar">
+      <div class="vd-top">
+        <h2>访客记录 <span>{{ "{:,}".format(total) }}</span></h2>
+        <div class="vd-search">
+          <input name="q" type="search" aria-label="搜索访客编号、设备或浏览器" placeholder="搜索编号、设备或浏览器" value="{{ query }}" maxlength="80">
+          <button aria-label="搜索" title="搜索">{{ icon("search") }}</button>
+        </div>
+      </div>
+      <div class="vd-tools">
+        <nav class="vd-period" aria-label="访问时间">
+          {% for key,title in periods.items() %}
+            {% if key == 'custom' %}
+              <button type="button" data-custom aria-expanded="{{ 'true' if period=='custom' else 'false' }}">{{ title }}</button>
+            {% else %}
+              <a href="{{ link(period=key) }}" {% if key==period %}aria-current="page"{% endif %}>{{ title }}</a>
+            {% endif %}
+          {% endfor %}
+        </nav>
+        <div class="vd-actions">
+          <details class="vd-filter vd-pop">
+            <summary class="vd-control">{{ icon('filter') }}筛选{% if selected %} ({{ selected|length }}){% endif %}</summary>
+            <div class="vd-menu">
+              {% for key, (name, options) in filters.items() %}
+              <label>{{ name }}<select name="{{ key }}">
+                <option value="">全部{{ name }}</option>
+                {% for option in options %}<option {% if selected.get(key)==option %}selected{% endif %}>{{ option }}</option>{% endfor %}
+              </select></label>
+              {% endfor %}
+              <button class="vd-submit">应用筛选</button>
+            </div>
+          </details>
+          <div class="vd-order">{{ icon("sort") }}
+            <select name="sort" aria-label="排序方式">
+              {% for key,(name,order) in sorts.items() %}<option value="{{ key }}" {% if sort==key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+      <input type="hidden" name="period" value="{{ period }}">
+      <fieldset class="vd-dates" {% if period!='custom' %}hidden disabled{% endif %}>
+        <input type="date" name="start" aria-label="开始日期" value="{{ dates.get('start', today) }}" max="{{ today }}" required>
+        <span>至</span>
+        <input type="date" name="end" aria-label="结束日期" value="{{ dates.get('end', today) }}" max="{{ today }}" required>
+        <button class="vd-submit">应用日期</button>
+      </fieldset>
+      {% if query or selected or period!='all' %}
+      <div class="vd-tags">
+        {% if query %}<a href="{{ link(q='') }}">{{ query }} {{ icon("close") }}</a>{% endif %}
+        {% if period!='all' %}<a href="{{ link(period='all') }}">{{ periods[period] }} {{ icon("close") }}</a>{% endif %}
+        {% for key, val in selected.items() %}<a href="{{ link(**{key:''}) }}">{{ val }} {{ icon("close") }}</a>{% endfor %}
+        <a href="{{ url_for('admin_visitors') }}">重置</a>
+      </div>
+      {% endif %}
+    </form>
+    <div class="vd-grid vd-labels" aria-hidden="true">
+      <div>访客编号</div><div>最近访问</div><div>最近浏览</div><div>设备与浏览器</div><div>浏览量</div>
+    </div>
+    {% for v in visits %}
+    <article class="vd-grid vd-row" data-detail="{{ url_for('admin_visitor_detail', event_id=v.id) }}">
+      <button class="vd-id" type="button" aria-haspopup="dialog" aria-label="查看 {{ v.code }} 的访问详情">{{ avatar(v.code) }}{{ v.code }}</button>
+      {{ recent(v.visited_at) }}
+      <div class="vd-page">{{ content_link(v.content) }}</div>
+      <div class="vd-device" title="{{ v.device }} · {{ v.browser }} · {{ v.operating_system }}">
+        {{ icon(v.device) }}
+        <div><div class="vd-browser"><canvas width="32" height="32" aria-hidden="true" data-browser="{{ v.browser_name }}"></canvas>{{ v.browser_name }}</div>
+        <small>{{ v.operating_system }}</small></div>
+      </div>
+      <div class="vd-count"><b class="{{ 'hot' if v.views>20 else 'warm' if v.views>5 else 'single' if v.views==1 }}">{{ "{:,}".format(v.views) }}</b></div>
+      {{ icon("next") }}
+    </article>
+    {% else %}
+    <div class="vd-empty">
+      {% if not dates %}请检查起止日期，开始日期应早于或等于结束日期。
+      {% elif query or selected or period!='all' %}没有符合条件的访客，<a href="{{ url_for('admin_visitors') }}">清除筛选</a>
+      {% else %}暂无已验证的访问记录{% endif %}
+    </div>
+    {% endfor %}
+    {% if pages>1 %}
+    <nav class="vd-pager" aria-label="访客分页">
+      {% if page>1 %}<a href="{{ link(page=page-1) }}">上一页</a>{% endif %}
+      {% for n in [1,page-1,page,page+1,pages]|unique if 1<=n<=pages %}
+        {% if loop.previtem is defined and n-loop.previtem>1 %}…{% endif %}
+        <a href="{{ link(page=n) }}" {% if n==page %}aria-current="page"{% endif %}>{{ n }}</a>
+      {% endfor %}
+      {% if page<pages %}<a href="{{ link(page=page+1) }}">下一页</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+  <dialog class="vd-drawer" aria-labelledby="vd-title">
+    <div class="vd-head"><h2 id="vd-title">访客详情</h2><button type="button" data-close autofocus aria-label="关闭详情">{{ icon("close") }}</button></div>
+    <div class="vd-body" aria-live="polite"></div>
+  </dialog>
 </main>
 {% endblock %}
