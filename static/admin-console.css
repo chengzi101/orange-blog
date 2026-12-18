@@ -5,7 +5,7 @@
   font-display: swap;
 }
 
-/* Shared navigation and workspace for the signed-in admin pages. */
+/* Shared admin theme, navigation and workspace. */
 body.admin-page {
   --font-ui: "Chillax-Variable", "Orange UI Rounded", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
   font-family: var(--font-ui);
@@ -49,7 +49,7 @@ html[data-admin-theme=dark] body.admin-page {
   --positive: #183c34;
   --danger: #ff8e93;
 }
-body.admin-page::before { content: none }
+html:root body.admin-page::before { content: none; background: none }
 .admin-page .admin-shell { padding-left: var(--sidebar) }
 html:root body.admin-page .admin-header {
   width: var(--sidebar);
@@ -132,6 +132,56 @@ body.admin-page .admin-nav a[aria-current=page] { background: var(--tint); color
   .admin-page .admin-sidebar-footer button { padding-inline: 4px; font-size: 12px }
 }
 
+/* Sign-in uses the console controls without reserving space for the sidebar. */
+:is(.admin-page-admin_login, .admin-page-admin_ticket_login) .admin-shell { padding-left: 0 }
+.admin-login {
+  --panel-padding: clamp(20px, 6vw, 32px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 440px);
+  place-content: center;
+  gap: 20px;
+  padding: 24px 16px;
+}
+.admin-login .login-bar, .admin-login .login-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.admin-login .admin-brand { padding: 0 }
+.admin-login .admin-theme-button {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--secondary);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.admin-login .login-heading { margin-bottom: 22px }
+.admin-login h1 { margin: 0; font-size: clamp(24px, 6vw, 30px); font-weight: 650; line-height: 1.5 }
+.admin-login .login-heading svg { width: 76px; height: 60px; flex: none }
+.admin-login p { margin: 0 0 20px; color: var(--secondary); line-height: 1.65 }
+.admin-login .stack-form { grid-template-columns: minmax(0, 1fr) }
+.admin-login label { gap: 7px }
+.admin-login input { font-weight: 400 }
+.admin-page .admin-login .primary-button { margin-top: 6px; min-height: 46px; font-size: 16px }
+.admin-login .flash { margin-bottom: 18px; padding: 10px 12px; box-shadow: none }
+.admin-login .flash.error {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 6%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 25%, var(--surface));
+}
+.admin-login .login-back { justify-self: center; padding: 6px 12px; color: var(--secondary) }
+.admin-login :is(.login-back,.admin-theme-button):hover { color: var(--orange) }
+.admin-login :is(a,button):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+.admin-page .admin-login input:autofill {
+  -webkit-text-fill-color: var(--text);
+  box-shadow: inset 0 0 0 100px var(--surface);
+}
+.admin-page .admin-login input:autofill:focus { box-shadow: var(--focus-ring), inset 0 0 0 100px var(--surface) }
+
 /* Shared page geometry and controls. */
 body.admin-page .admin-shell > :is(.admin-main, .editor-main) {
   --panel-padding: 24px;
@@ -167,6 +217,7 @@ body.admin-page .admin-shell > :is(.admin-main, .editor-main) {
 .admin-page main :is(.dashboard-title,.editor-title) > div:last-child:not(:first-child) { gap: 12px }
 .admin-page main :is(.dashboard-title,.editor-title) a:not(.primary-button,.secondary-button),
 .admin-page main .moderation-actions a, .accounts-main > p a { color: var(--orange); font-size: 16px }
+.admin-page .admin-login input,
 .admin-page :is(.admin-main,.editor-main) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=hidden],[type=range],.content-editor,[name=title][required]) {
   min-width: 0;
   max-width: 100%;

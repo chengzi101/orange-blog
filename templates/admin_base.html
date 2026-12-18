@@ -26,8 +26,8 @@
 
 <link rel="stylesheet" href="/static/admin-redesign.css?v=20261117-cover-position-v1"><link rel="stylesheet" href="/static/game-chat-nav.css?v=20261028-2"><script>try{document.documentElement.dataset.adminTheme=localStorage.getItem('orange-theme')==='dark'?'dark':'light'}catch{}</script>
   {% block head %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin-console.css', v='20261218-login-1') }}">
   {% if request.endpoint not in ['admin_login', 'admin_ticket_login'] %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='admin-console.css', v='20261217-type-3') }}">
     <script defer src="{{ url_for('static', filename='admin-console.js', v='20261217-1') }}"></script>
   {% endif %}
 </head>
@@ -75,11 +75,13 @@
 
     {% endblock %}
 
+    {% block flash_messages %}
     {% with messages = get_flashed_messages(with_categories=true) %}
 
       <div class="flash-stack" aria-live="polite">{% for category, message in messages %}<div class="flash {{ category }}" role="status" data-flash>{{ message }}</div>{% endfor %}</div>
 
     {% endwith %}
+    {% endblock %}
 
     {% block body %}{% endblock %}
 

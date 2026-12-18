@@ -1,18 +1,33 @@
 {% extends "admin_base.html" %}
 {% block title %}登录｜Orange 管理后台{% endblock %}
 {% block header %}{% endblock %}
+{% block flash_messages %}{% endblock %}
 {% block body %}
-<main class="login-page" id="admin-content">
-  <button type="button" class="admin-theme-button" data-admin-theme-toggle>☾ 深色模式</button><section class="login-card">
-    <div class="login-mark"><img src="/static/orange-avatar-20261120.jpg" alt="Orange"><span>Orange手记 · 后台</span></div>
-    <h1>欢迎回来</h1>
-    <p>登录后编辑和发布你的文章。</p>
+<main class="admin-login" id="admin-content">
+  <div class="login-bar">
+    <div class="admin-brand">
+      <img src="/static/orange-avatar-20261120.jpg" alt="">
+      <div class="admin-brand-name">Orange手记</div>
+    </div>
+    <button type="button" class="admin-theme-button" data-admin-theme-toggle>☾ 深色模式</button>
+  </div>
+  <section class="module-panel" aria-labelledby="login-title">
+    <div class="login-heading">
+      <h1 id="login-title">{% block login_heading %}后台登录{% endblock %}</h1>
+      <svg aria-hidden="true"><use href="{{ url_for('static', filename='admin-metrics.svg', v='20261217-1') }}#total"/></svg>
+    </div>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="flash {{ category }}" role="alert">{{ message }}</div>
+    {% endfor %}
+    {% block login_form %}
     <form method="post" class="stack-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>用户名<input name="username" autocomplete="username" required autofocus></label>
       <label>密码<input type="password" name="password" autocomplete="current-password" required></label>
       <button class="primary-button" type="submit">进入后台</button>
-    </form><div class="login-footer"><a href="/">← 返回博客</a><span>CONTENT STUDIO</span></div>
+    </form>
+    {% endblock %}
   </section>
+  {% block login_back %}<a class="login-back" href="/">← 返回博客</a>{% endblock %}
 </main>
 {% endblock %}
