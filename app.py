@@ -18,6 +18,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlparse
 
+import admin_analytics
 import visitor_admin
 from security_helpers import constant_time_text_equal
 from auth_security import (SQLiteSessionInterface, init_auth_schema, LoginLimited,
@@ -2095,9 +2096,32 @@ def admin_logout():
     return redirect(url_for("admin_login"))
 
 
+def analytics_snapshot():
+    data = admin_analytics.dashboard(get_db(), datetime.now(SHANGHAI), request.args)
+    for post in data["articles"]:
+        post["url"] = url_for("post_detail", slug=post.pop("slug"))
+    return data
+
+
+@app.get("/admin/analytics/data")
+@admin_required
+def admin_analytics_data():
+    try:
+        return jsonify(analytics_snapshot())
+    except ValueError as exc:
+        return jsonify(message=str(exc)), 400
+
+
 @app.get("/admin")
 @admin_required
 def admin_dashboard():
+    if request.args.get("view") == "analytics":
+        try:
+            return render_template("admin_analytics.html", data=analytics_snapshot())
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("admin_dashboard", view="analytics"))
+
     status_filter = request.args.get("status", "").strip()
     query = request.args.get("q", "").strip()
     where: list[str] = []
@@ -2123,131 +2147,8 @@ def admin_dashboard():
         FROM posts
         """
     ).fetchone()
-    content_stats = {
-        "projects": db.execute("SELECT COUNT(*) AS n FROM projects").fetchone()["n"],
-        "notes": db.execute("SELECT COUNT(*) AS n FROM notes").fetchone()["n"],
-        "media": db.execute("SELECT COUNT(*) AS n FROM media").fetchone()["n"],
-    }
-    today_date = datetime.now(SHANGHAI).date()
-    today = today_date.isoformat()
-    seven_days_ago = (today_date - timedelta(days=6)).isoformat()
-    thirty_days_ago = (today_date - timedelta(days=29)).isoformat()
-    active_cutoff = (
-        datetime.now(timezone.utc) - timedelta(minutes=5)
-    ).replace(microsecond=0).isoformat()
-    today_visitors = db.execute(
-        """
-        SELECT COUNT(*) AS visitors, COALESCE(SUM(page_views), 0) AS views
-        FROM visitor_daily WHERE day = ?
-        """,
-        (today,),
-    ).fetchone()
-    visitor_stats = {
-        "today": today_visitors["visitors"],
-        "today_views": today_visitors["views"],
-        "seven_days": db.execute(
-            "SELECT COUNT(DISTINCT visitor_hash) AS n FROM visitor_daily WHERE day >= ?",
-            (seven_days_ago,),
-        ).fetchone()["n"],
-        "thirty_days": db.execute(
-            "SELECT COUNT(DISTINCT visitor_hash) AS n FROM visitor_daily WHERE day >= ?",
-            (thirty_days_ago,),
-        ).fetchone()["n"],
-        "total": db.execute(
-            "SELECT COUNT(DISTINCT visitor_hash) AS n FROM visitor_daily"
-        ).fetchone()["n"],
-        "active": db.execute(
-            "SELECT COUNT(DISTINCT visitor_hash) AS n FROM visitor_daily WHERE last_seen >= ?",
-            (active_cutoff,),
-        ).fetchone()["n"],
-        "returning": db.execute(
-            """
-            SELECT COUNT(*) AS n FROM (
-                SELECT visitor_hash FROM visitor_daily
-                WHERE day >= ? GROUP BY visitor_hash HAVING COUNT(*) >= 2
-            )
-            """,
-            (thirty_days_ago,),
-        ).fetchone()["n"],
-    }
-    view_rows = db.execute(
-        """
-        SELECT day, SUM(views) AS views FROM daily_stats WHERE day >= ?
-        GROUP BY day
-        """,
-        ((today_date - timedelta(days=13)).isoformat(),),
-    ).fetchall()
-    visitor_rows = db.execute(
-        """
-        SELECT day, COUNT(*) AS visitors FROM visitor_daily WHERE day >= ?
-        GROUP BY day
-        """,
-        ((today_date - timedelta(days=13)).isoformat(),),
-    ).fetchall()
-    views_by_day = {item["day"]: item["views"] for item in view_rows}
-    visitors_by_day = {item["day"]: item["visitors"] for item in visitor_rows}
-    traffic = [
-        {
-            "day": (today_date - timedelta(days=offset)).isoformat(),
-            "views": views_by_day.get(
-                (today_date - timedelta(days=offset)).isoformat(), 0
-            ),
-            "visitors": visitors_by_day.get(
-                (today_date - timedelta(days=offset)).isoformat(), 0
-            ),
-        }
-        for offset in range(13, -1, -1)
-    ]
-    max_traffic = max(
-        [max(item["views"], item["visitors"]) for item in traffic] + [1]
-    )
-    for item in traffic:
-        item["view_percent"] = round(item["views"] / max_traffic * 100, 1)
-        item["visitor_percent"] = round(
-            item["visitors"] / max_traffic * 100, 1
-        )
-    popular_articles = db.execute(
-        """
-        SELECT p.title AS label, '/posts/' || p.slug AS path, SUM(d.views) AS views
-        FROM daily_stats AS d
-        JOIN posts AS p ON d.path = '/posts/' || p.slug
-        WHERE p.status = 'published' AND d.day >= ? AND d.day <= ?
-        GROUP BY p.id, p.slug, p.title
-        HAVING SUM(d.views) > 0
-        ORDER BY views DESC, p.id DESC LIMIT 5
-        """,
-        (thirty_days_ago, today_date.isoformat()),
-    ).fetchall()
-    referrers = db.execute(
-        """
-        SELECT CASE WHEN referrer_host = '' THEN '直接访问' ELSE referrer_host END AS source,
-               COUNT(*) AS visitors
-        FROM visitor_daily WHERE day >= ?
-        GROUP BY source ORDER BY visitors DESC, source LIMIT 6
-        """,
-        (thirty_days_ago,),
-    ).fetchall()
-    popular = db.execute(
-        """
-        SELECT id, title, slug, views FROM posts WHERE status = 'published'
-        ORDER BY views DESC, published_at DESC LIMIT 5
-        """
-    ).fetchall()
-    category_stats = db.execute(
-        """
-        SELECT category, COUNT(*) AS count, COALESCE(SUM(views), 0) AS views
-        FROM posts WHERE status = 'published'
-        GROUP BY category ORDER BY count DESC, category
-        """
-    ).fetchall()
-    recent_operations = db.execute(
-        "SELECT * FROM activity_log ORDER BY created_at DESC, id DESC LIMIT 8"
-    ).fetchall()
     return render_template(
-        "admin_dashboard.html", posts=posts, stats=stats, content_stats=content_stats,
-        traffic=traffic, popular=popular, category_stats=category_stats,
-        visitor_stats=visitor_stats, popular_articles=popular_articles, referrers=referrers,
-        recent_operations=recent_operations,
+        "admin_dashboard.html", posts=posts, stats=stats,
         status_filter=status_filter, query=query
     )
 

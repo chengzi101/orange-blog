@@ -1,0 +1,81 @@
+{% extends "admin_base.html" %}
+{% block title %}数据统计｜Orange 管理后台{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='admin-analytics.css', v='20261218-1') }}">
+<script defer src="{{ url_for('static', filename='admin-analytics.js', v='20261218-1') }}"></script>
+{% endblock %}
+{% block body %}
+<main class="admin-main analytics" id="admin-content" data-endpoint="{{ url_for('admin_analytics_data') }}">
+  <script type="application/json" id="analytics-data">{{ data|tojson }}</script>
+  <header class="an-header">
+    <h1>数据统计</h1>
+    <div class="an-refresh">
+      <span>更新于 <time id="an-time">{{ data.updated }}</time></span>
+      <button type="button" id="an-refresh" aria-label="刷新统计数据" title="每分钟自动刷新">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>刷新
+      </button>
+    </div>
+    <div class="an-tabs" id="an-period" role="group" aria-label="统计周期">
+      {% for days in ['7','30','90','custom'] %}
+      <button type="button" value="{{ days }}" aria-pressed="{{ 'true' if data.period==days else 'false' }}">{{ '自定义' if days=='custom' else '近 '+days+' 天' }}</button>
+      {% endfor %}
+    </div>
+  </header>
+  <form id="an-dates" {% if data.period!='custom' %}hidden{% endif %}>
+    <input type="date" name="start" aria-label="开始日期" required min="1970-01-01" max="{{ data.today }}" value="{{ data.start }}">
+    <span>至</span>
+    <input type="date" name="end" aria-label="结束日期" required min="1970-01-01" max="{{ data.today }}" value="{{ data.end }}">
+    <button type="submit">应用</button>
+  </form>
+  <div id="an-message" role="status" aria-live="polite" hidden></div>
+  <section class="console-metrics article-metrics" aria-label="访问概览">
+    {% for icon, label, unit, key, group in [('people','今日访客','人','uv','current'),('views','今日浏览','次','pv','current'),('trend','访客','人','uv','selected'),('total','浏览','次','pv','selected')] %}
+    <article data-key="{{ key }}" data-group="{{ group }}">
+      <div><div data-label>{{ label }}</div><strong><span data-number>{{ '{:,}'.format(data[group][key]) }}</span><small>{{ unit }}</small></strong>
+      <div class="an-change"><b></b> {{ '较昨日同期' if group=='current' else '较上期' }}</div></div>
+      <svg aria-hidden="true"><use href="{{ url_for('static', filename='admin-metrics.svg', v='20261217-1') }}#{{ icon }}"/></svg>
+    </article>
+    {% endfor %}
+  </section>
+  <div class="an-primary">
+    <section class="an-box an-trend">
+      <div class="an-head"><h2>访问趋势</h2><span id="an-range"></span></div>
+      <div class="an-line-tools">
+        <div id="an-legend" role="group" aria-label="选择要显示的指标">
+          <button type="button" value="uv" aria-pressed="true"><i></i>访客人数</button>
+          <button type="button" value="pv" aria-pressed="true"><i></i>浏览次数</button>
+        </div>
+        <div>人均浏览 <b id="an-average"></b></div>
+      </div>
+      <div id="an-plot">
+        <svg aria-hidden="true"></svg>
+        <input type="range" min="0" max="{{ data.days|length - 1 }}" value="{{ data.days|length - 1 }}" aria-label="逐日查看访客人数与浏览次数" id="an-cursor">
+      </div>
+      <div id="an-detail"></div>
+    </section>
+    <section class="an-box an-popular">
+      <div class="an-head"><h2>热门文章</h2>
+        <div class="an-tabs" role="group" id="an-rank" aria-label="文章排行周期">
+          {% for days, name in [('1','日榜'),('7','周榜'),('30','月榜')] %}
+          <button type="button" value="{{ days }}" aria-pressed="{{ 'true' if data.rank==days else 'false' }}" title="{{ '今日' if days=='1' else '近 '+days+' 天' }}">{{ name }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      <ol id="an-articles"></ol>
+    </section>
+  </div>
+  <div class="an-secondary">
+    <section class="an-box"><div class="an-head"><h2>访问来源</h2><span>浏览次数</span></div>
+      <div id="an-sources"></div>
+    </section>
+    <section class="an-box"><div class="an-head"><h2>设备分布</h2><span>按浏览量</span></div>
+      <div class="an-devices"><div id="an-ring" aria-hidden="true"><div></div></div><div id="an-devices"></div></div>
+    </section>
+    <section class="an-box"><div class="an-head"><h2>访问时段</h2><span>北京时间</span></div>
+      <div id="an-hourly"><svg aria-hidden="true"></svg><input id="an-hour" type="range" min="0" max="23" aria-label="逐小时查看浏览次数"></div>
+      <div id="an-hour-detail"></div>
+    </section>
+  </div>
+  <noscript>启用 JavaScript 后可查看趋势、排行并自动刷新。</noscript>
+</main>
+{% endblock %}

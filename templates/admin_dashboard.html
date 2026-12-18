@@ -1,33 +1,12 @@
 {% extends "admin_base.html" %}
-{% set analytics = request.args.get("view") == "analytics" %}
 {% block head %}
-  {% if not analytics %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='admin-articles.css', v='20261217-type-3') }}">
-    <script defer src="{{ url_for('static', filename='admin-articles.js', v='20261217-1') }}"></script>
-  {% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin-articles.css', v='20261217-type-3') }}">
+  <script defer src="{{ url_for('static', filename='admin-articles.js', v='20261217-1') }}"></script>
 {% endblock %}
 {% macro icon(name) -%}
   <svg class="article-icon" aria-hidden="true"><use href="{{ url_for('static', filename='admin-articles.svg', v='20261217-1') }}#{{ name }}"/></svg>
 {%- endmacro %}
 {% block body %}
-{% if analytics %}
-<main class="admin-main" id="admin-content">
-<section class="simple-analytics">
- <header class="simple-analytics-heading"><div><h1>数据统计</h1><p>查看博客最近的访问情况</p></div></header>
- <div class="console-metrics">
-   {{ metric('people', '今日访客', visitor_stats.today, '人') }}
-   {{ metric('views', '今日浏览', visitor_stats.today_views, '次') }}
-   {{ metric('trend', '近 7 天访客', visitor_stats.seven_days, '人') }}
- </div>
- <section class="simple-panel"><div class="simple-panel-heading"><h2>近七天访问</h2><span>访客 / 浏览</span></div><div class="simple-trend">
- {% for item in traffic[-7:] %}<div class="simple-trend-row"><time>{{ item.day[5:] }}</time><span class="simple-trend-track"><i style="width:{{ item.view_percent }}%"></i></span><span class="simple-trend-count">{{ item.visitors }} <b>/</b> {{ item.views }}</span></div>{% endfor %}
- </div></section>
- <section class="simple-panel"><div class="simple-panel-heading"><h2>热门文章</h2><span>近 30 天 · 前 5 项</span></div><div class="simple-popular">
- {% for item in popular_articles %}<div><span class="simple-rank">{{ loop.index }}</span><span class="simple-page-label">{{ item.label }}</span><strong>{{ item.views }}<small>次浏览</small></strong></div>{% else %}<p class="simple-no-data">近 30 天暂无文章浏览记录。</p>{% endfor %}
- </div></section>
-</section>
-</main>
-{% else %}
 <main class="article-manager" id="admin-content">
   <header class="article-heading">
     <h1>文章管理</h1>
@@ -125,5 +104,4 @@
     {% endfor %}
   </section>
 </main>
-{% endif %}
 {% endblock %}
